@@ -1,3 +1,6 @@
 # Python cache files
 __pycache__/
 *.py[cod]
+
+# Downloaded Node packages
+node_modules/
