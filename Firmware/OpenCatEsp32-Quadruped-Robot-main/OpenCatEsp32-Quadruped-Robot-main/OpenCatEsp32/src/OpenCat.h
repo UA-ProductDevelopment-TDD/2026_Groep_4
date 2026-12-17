@@ -605,8 +605,8 @@ int angleLimit[][2] = {
 
     {-90, 60},   {-90, 60},   {-90, 90},  {-90, 90},
 
-#ifdef CRAB  // Petoi's limits, but the knees fold to 100 degrees (crab legs on the outside; Crab Studio knee_limit 100)
-    {-200, 80},  {-200, 80},  {-80, 200}, {-80, 200}, {-100, 200}, {-100, 200}, {-100, 200}, {-100, 200},
+#ifdef CRAB  // Petoi's limits, but the knees fold further (crab legs on the outside): front knees (12, 13) to 120 degrees so walk left can mirror walk right; hind knees 100 (Crab Studio knee_limit 120)
+    {-200, 80},  {-200, 80},  {-80, 200}, {-80, 200}, {-120, 200}, {-120, 200}, {-100, 200}, {-100, 200},
 #else
     {-200, 80},  {-200, 80},  {-80, 200}, {-80, 200}, {-80, 200}, {-80, 200}, {-80, 200}, {-80, 200},
 #endif
@@ -619,7 +619,11 @@ int angleLimit[][2] = {
 #endif
 #endif
 
-#ifdef X_LEG
+#ifdef CRAB  // power-on: start from the crab stance (the "up" / "rest" posture in InstinctBittleESP_crab.h), so the
+             // first move at boot goes to the crab stance instead of passing through the dog pose
+int currentAng[DOF] = {0, 0, 0, 16, 0, 0, 0, 0, -54, -50, 52, 55, -65, -59, 63, 69};
+int previousAng[DOF] = {0, 0, 0, 16, 0, 0, 0, 0, -54, -50, 52, 55, -65, -59, 63, 69};
+#elif defined X_LEG
 int currentAng[DOF] = {0, 0, 0, 0, 0, 0, 0, 0, 75, 75, -75, -75, -55, -55, 55, 55};
 int previousAng[DOF] = {0, 0, 0, 0, 0, 0, 0, 0, 75, 75, -75, -75, -55, -55, 55, 55};
 #else
