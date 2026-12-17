@@ -94,6 +94,10 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
   async function crabSkill(command) {
     const match = /^k([A-Za-z]+)$/.exec(String(command).trim());
     if (!match) return null;
+    // CRAB: zero pose and 'all legs straight down' as angles (true 0 on every leg), so the Studio's straight-down zero
+    // (servo_zero) is added; the firmware's own kzero / kcalib would use its uncorrected zero.
+    if (match[1] === 'zero' || match[1] === 'calib')
+      return {type: 'posture', name: match[1] === 'zero' ? 'zero pose' : 'all legs straight down', skill: [1, 0, 0, 1, ...Array(16).fill(0)], signature: 'crab-true-zero'};
     const speed = crabSpeed();
     if (!crabSkills || speed !== crabSkillsSpeed || performance.now() - crabSkillsAt > 3000) {
       try { crabSkills = await api(`/api/crab/robot-skills?speed=${speed}`); crabSkillsAt = performance.now(); crabSkillsSpeed = speed; }
@@ -105,8 +109,10 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
   window.addEventListener('crab-claw', () => { crabSkills = null; Promise.resolve(refresh?.()).catch(() => {}); });
   // CRAB: knee servos flipped on the real robot: the link negates every knee angle it sends (Robot control → Move → Knees).
   const applyKnees = reversed => { for (const l of [link, shadow]) l.setKneeSign?.(reversed ? -1 : 1); };
-  window.addEventListener('crab-knees', event => applyKnees(event.detail?.knees_reversed));
-  api('/api/crab/config').then(d => applyKnees(d.knees_reversed)).catch(() => {});
+  // CRAB: the real robot's straight-down zero per servo (user-data/crab-config.json), added to every angle sent.
+  const applyZero = d => { if (d && 'servo_zero' in d) for (const l of [link, shadow]) l.setZeroOffsets?.(d.servo_zero); };
+  window.addEventListener('crab-knees', event => { applyKnees(event.detail?.knees_reversed); applyZero(event.detail); });
+  api('/api/crab/config').then(d => { applyKnees(d.knees_reversed); applyZero(d); }).catch(() => {});
   async function robotPress(command, origin = '') {
     const target = robot();
     if (!target) return;

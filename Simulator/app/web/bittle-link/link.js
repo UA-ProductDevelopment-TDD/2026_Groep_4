@@ -41,8 +41,13 @@ export function createLink() {
   // CRAB claw v3: the pincer servo (2) turns the moving finger through gears (16 : 20 teeth, the other way round):
   // servo = -1.25 x finger. The Studio thinks in finger angles (0 closed, negative open), the robot gets servo angles.
   const PINCER = 2, PINCER_GEAR = -1.25;
-  const mapAngle = (servo, angle) => KNEES.has(Number(servo)) ? kneeSign * angle : Number(servo) === PINCER ? Math.round(PINCER_GEAR * angle) : angle;
-  const unmapAngle = (servo, angle) => KNEES.has(Number(servo)) ? kneeSign * angle : Number(servo) === PINCER ? angle / PINCER_GEAR : angle;
+  // CRAB: the real robot's straight-down zero per servo (user-data/crab-config.json "servo_zero", sent by the server as
+  // degrees per servo number, before the knee flip). Every angle this link sends gets its servo's zero added, and every
+  // angle it reads back has it taken off again, so the Studio, the simulator and the trainer all think in true angles.
+  let zero = {};
+  const zeroOf = servo => Number(zero[Number(servo)]) || 0;
+  const mapAngle = (servo, angle) => KNEES.has(Number(servo)) ? Math.round(kneeSign * (angle + zeroOf(servo))) : Number(servo) === PINCER ? Math.round(PINCER_GEAR * angle) : Math.round(angle + zeroOf(servo));
+  const unmapAngle = (servo, angle) => KNEES.has(Number(servo)) ? kneeSign * angle - zeroOf(servo) : Number(servo) === PINCER ? angle / PINCER_GEAR : angle - zeroOf(servo);
   function mapSkill(values) {             // an OpenCat skill array (K packet): negate the knee columns, gear the pincer
     const v = values.slice(), n = v[0];
     let head, width, knees, count, pincer = -1;
@@ -52,7 +57,12 @@ export function createLink() {
     else if (v.length === 4 + 12 * n) { head = 4; width = 12; knees = [8, 9, 10, 11]; count = n; }
     else return v;
     // angle ratio 2 (v[3]) halves the stored numbers: the pincer stays inside int8 either way (at most 62)
+    const ratio = Number(v[3]) > 1 ? Number(v[3]) : 1, base = width === 8 ? 8 : width === 12 ? 4 : 0;
     for (let f = 0; f < count; f++) {
+      for (let col = 0; col < width; col++) {   // straight-down zero first (in stored units: angle ratio 2 halves it)
+        const z = zeroOf(base + col);
+        if (z && base + col !== PINCER) v[head + f * width + col] = Math.round(v[head + f * width + col] + z / ratio);
+      }
       if (kneeSign !== 1) for (const k of knees) v[head + f * width + k] = -v[head + f * width + k];
       if (pincer >= 0) v[head + f * width + pincer] = Math.round(PINCER_GEAR * v[head + f * width + pincer]);
     }
@@ -65,6 +75,12 @@ export function createLink() {
     for (let i = 0; i + 1 < n.length; i += 2) n[i + 1] = mapAngle(n[i], n[i + 1]);
     return `${m[1]} ${n.join(' ')}`;
   }
+  function setZeroOffsets(map) {
+    const next = {};
+    for (const [servo, degrees] of Object.entries(map || {})) if (Number(degrees) && Number(servo) >= 8 && Number(servo) <= 15) next[Number(servo)] = Number(degrees);
+    if (JSON.stringify(next) !== JSON.stringify(zero)) { zero = next; uploadedSignature = ''; }
+  }
+  const zeroOffsets = () => ({...zero});
   function setKneeSign(sign) { const next = sign < 0 ? -1 : 1; if (next !== kneeSign) { kneeSign = next; uploadedSignature = ''; } }
   let randomMind = null;  // whether the robot's random behaviours are on, as its last answer to z said (Z on, z off)
   // Custom skills play either streamed (frames sent as binary I packets, starts at once) or uploaded (one K packet).
@@ -138,7 +154,7 @@ export function createLink() {
   function writeBytes(bytes, description, origin = '', binary = false) {
     const task = writeQueue.then(async () => {
       guard();
-      if (mode === 'test') { log('TEST', description); emit('tx', {text: description, origin, binary, size: bytes.length}); testReply(bytes); return; }
+      if (mode === 'test') { log('TEST', description); emit('tx', {text: description, origin, binary, size: bytes.length, bytes: Array.from(bytes)}); testReply(bytes); return; }
       if (characteristic) {
         // CRAB: a long skill (K upload) goes in ONE write when the robot allows it (Bluetooth long write): Petoi's
         // firmware then gets it in one piece. Sent in 20-byte pieces, a pause of more than 200 ms between two pieces
@@ -355,6 +371,7 @@ export function createLink() {
   // is straight down on the robot, as in the simulator. Returns the offsets added [[servo, degrees]] (for undo).
   async function addZeroOffsets(entries, origin = 'Straight-down zero') {
     guard();
+    if (Object.keys(zero).length) throw new Error('The Studio already adds your straight-down zero to every angle (servo_zero in user-data/crab-config.json). Saving it on the robot as well would correct twice: set "servo_zero_enabled": false first.');
     if (mode === 'test') log('TEST', 'Zero offsets are only logged in test mode');
     const added = [];
     for (const [servo, angle] of entries) {
@@ -401,7 +418,7 @@ export function createLink() {
 
   Object.assign(events, {
     status, connect, disconnect, cleanup, sendCommand, sendPose, uploadSkill, sendSkill, runSkill,
-    press, stop, stopWith, playFirmware, setKneeSign, setDeveloperMode, runSequence, addZeroOffsets,
+    press, stop, stopWith, playFirmware, setKneeSign, setZeroOffsets, zeroOffsets, setDeveloperMode, runSequence, addZeroOffsets,
     markBusy(value, text) { busy = !!value; setState(text); },
     cancelStream,
   });

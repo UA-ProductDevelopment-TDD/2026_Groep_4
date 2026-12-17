@@ -700,8 +700,14 @@ def crab_config():
     import crab_lab
     claw = crab_lab.claw_fitted()
     results = crab_lab.load_results(claw)
+    cfg = crab_lab._config()
     return {'claw': claw, 'knees_reversed': crab_lab.knees_reversed(),
-            'learned': sorted(k for k, v in results.get('gaits', {}).items() if v.get('learned'))}
+            'learned': sorted(k for k, v in results.get('gaits', {}).items() if v.get('learned')),
+            # real-robot straight-down zero: degrees the Studio adds per servo to every angle it sends (servo numbers,
+            # before the knee flip); servo_zero_typed = as typed in the Joints panel (user-data/crab-config.json)
+            'servo_zero': {str(k): v for k, v in crab_lab.servo_zero().items()},
+            'servo_zero_enabled': bool(cfg.get('servo_zero_enabled', True)),
+            'servo_zero_typed': cfg.get('servo_zero') or {}}
 
 
 @app.post('/api/crab/config')

@@ -99,6 +99,10 @@ TRAINING_DEFAULT = {
     'trail_lift': 1.,      # 'kick' swing: the trailing legs lift this many times higher than the leading legs
     'hind_weight': 1.,     # straight walks: how much the dog's hind legs' lift counts (1 = like the others)
     'trail_weight': 1.,    # straight walks: how much the trailing legs' lift counts (1 = like the others; 3 = three times)
+    'balance_weight': 1.,  # how much the balance penalty counts (1 = as before; 4 = four times): body well inside the
+                           # three standing feet comes first
+    'mass_shift_g': 0.,    # grams added to one corner of the robot while training (0 = off): front-left on the first floor,
+                           # back-right on the second, so the walk must keep its balance when the weight shifts (claw...)
     'overlap': 0.,         # one-leg-at-a-time walks: share of a step (0-0.4) the next leg is already lifting while the
                            # previous one comes down (0 = strictly one after another). Smoother, less balance.
     'spin_style': 'trot',  # spin on the spot (vtL / vtR): 'trot' = diagonal pairs at once (quick) | 'steps' = one leg at
@@ -263,6 +267,42 @@ FIRMWARE_KNEE = (-KNEE_BEND, 125)  # knee range in the sent numbers (-KNEE_BEND 
 def knee_range():
     lo, hi = FIRMWARE_KNEE
     return (-hi, -lo) if knees_reversed() else (lo, hi)
+
+
+# CRAB: the real robot's straight-down zero, per servo. "servo_zero" in user-data/crab-config.json holds, per servo
+# number, the angle typed in Studio's Joints panel (simulation joint degrees, crab names: front right = 8/12, back right
+# = 9/13, back left = 10/14, front left = 11/15) that puts that real leg straight down. The simulator and the trainer
+# keep working in true angles; Studio adds each servo's zero to every angle it sends to the robot (bittle-link/link.js).
+# "servo_zero_enabled": false switches it off. The Joints panel turns the dog's right legs (9, 10, 13, 14) the other way
+# round from the servo angles (mapping sign -1), hence SERVO_SIGN.
+SERVO_SIGN = {8: 1, 12: 1, 11: 1, 15: 1, 9: -1, 13: -1, 10: -1, 14: -1}
+
+
+def servo_zero():
+    """Degrees added to each servo angle the Studio sends (servo numbering, before the knee flip); {} when off."""
+    c = _config()
+    if not c.get('servo_zero_enabled', True):
+        return {}
+    out = {}
+    for k, v in (c.get('servo_zero') or {}).items():
+        try:
+            s = int(k)
+            if s in SERVO_SIGN and float(v):
+                out[s] = SERVO_SIGN[s] * float(v)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def leg_limits(leg):
+    """True-angle limits of one leg: the firmware's limits apply to the angle the robot gets (true angle + zero), so
+    the true angle may go as far as the limit minus that servo's zero. ((shoulder lo, hi), (knee lo, hi))"""
+    i = LEGS.index(leg)
+    z = servo_zero()
+    lo, hi = SHOULDER_LIMIT[FRONT[leg]]
+    klo, khi = knee_range()
+    zs, zk = z.get(8 + i, 0.), z.get(12 + i, 0.)
+    return (lo - zs, hi - zs), (klo - zk, khi - zk)
 
 
 KNEE_LIMIT = knee_range()
@@ -449,6 +489,17 @@ def _make_conditions():
             {'name': 'uneven packed dry sand', 'floor': 'sand-uneven-firm', 'seed': 2, 'friction': .8, 'claw_mass': heavy},
             {'name': 'hard floor', 'floor': 'hard', 'friction': .8, 'claw_mass': light},
             {'name': 'flat loose dry sand', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0}]
+    elif TRAIN.get('mass_shift_g', 0.) > 0:
+        bumps = TRAIN.get('check_uneven_cm', 1.)
+        g = float(TRAIN['mass_shift_g'])
+        CONDITIONS = [
+            {'name': f'flat loose dry sand, +{g:g} g front-left', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0,
+             'extra_g': {'LF': g}},
+            {'name': f'flat packed dry sand, +{g:g} g back-right', 'floor': 'sand-firm', 'friction': .8, 'claw_mass': heavy,
+             'extra_g': {'RB': g}},
+            {'name': 'hard floor', 'floor': 'hard', 'friction': .8, 'claw_mass': light},
+            {'name': f'uneven loose dry sand (+-{bumps:g} cm)', 'floor': 'sand-uneven', 'seed': 1, 'uneven': bumps / 100,
+             'friction': .8, 'claw_mass': 1.0}]
     else:
         bumps = TRAIN.get('check_uneven_cm', 1.)
         CONDITIONS = [
@@ -744,8 +795,9 @@ def gait_rows(g, direction, mirror=False, limit=True):
             s, _, c1 = ik(ys, zs, FRONT[leg])
             _, k, c2 = ik(yk, zk, FRONT[leg])
             clamps += c1 or c2
-            lo, hi = SHOULDER_LIMIT[FRONT[leg]]
-            sc, kc = min(hi, max(lo, s)), min(knee_hi, max(knee_lo, k))
+            (lo, hi), (zlo, zhi) = leg_limits(leg)       # true-angle limits: firmware limits minus the servo's zero
+            klo_, khi_ = max(knee_lo, zlo), min(knee_hi, zhi)
+            sc, kc = min(hi, max(lo, s)), min(khi_, max(klo_, k))
             clamps += (abs(sc - s) > .5) + (abs(kc - k) > .5)
             row[i], row[4 + i] = round(sc), round(kc)
         rows.append(row)
@@ -954,6 +1006,17 @@ class Lab:
             p.changeDynamics(self.sim.robot, i, lateralFriction=cond['friction'], physicsClientId=self.c)
         for i, m in self.claw_mass.items():
             p.changeDynamics(self.sim.robot, i, mass=m * cond['claw_mass'], physicsClientId=self.c)
+        if not hasattr(self, 'leg_mass'):               # upper legs: where extra weight goes (training 'mass_shift_g')
+            dog = {'LF': 'left-front', 'RF': 'right-front', 'RB': 'right-back', 'LB': 'left-back'}
+            self.leg_mass = {}
+            for leg in LEGS:
+                j = next((jj for jj in range(p.getNumJoints(self.sim.robot, physicsClientId=self.c))
+                          if p.getJointInfo(self.sim.robot, jj, physicsClientId=self.c)[1].decode() == f'{dog[leg]}-shoulder-joint'), None)
+                if j is not None:
+                    self.leg_mass[leg] = (j, p.getDynamicsInfo(self.sim.robot, j, physicsClientId=self.c)[0])
+        extra = cond.get('extra_g') or {}
+        for leg, (link, m0) in self.leg_mass.items():
+            p.changeDynamics(self.sim.robot, link, mass=m0 + extra.get(leg, 0.) / 1000, physicsClientId=self.c)
         floor, seed = cond.get('floor', 'hard'), cond.get('seed', 1)
         import terrain
         bumps = cond.get('uneven', TRAIN.get('uneven_cm', 0.) / 100 or None)
@@ -1273,7 +1336,7 @@ def score(task, m, clamps):
         # balance: the centre of mass stays well inside the standing feet (real servos give and have play, a margin of
         # a few mm is not enough): MARGIN_MM or more, 90 % of the time; below it costs a lot, outside even more
         short = max(0., MARGIN_MM - m.get('margin_mm', MARGIN_MM))
-        penalty += 4 * short + 6 * max(0., -m.get('margin_mm', 0.))
+        penalty += TRAIN.get('balance_weight', 1.) * (4 * short + 6 * max(0., -m.get('margin_mm', 0.)))
     v = spec['direction'] * m['v_fwd']
     j_per_m = m['power'] / max(v, .01)
     if mode == 'pace':                                   # glide: only the legs move, the body goes evenly
@@ -1987,9 +2050,9 @@ def legs_row(walk, front_h, back_h):
     for i, leg in enumerate(LEGS):
         y = walk['reach'] if FRONT[leg] else -walk['reach']
         s, k, _ = ik(y, -(front_h if LEFT[leg] else back_h), FRONT[leg])
-        lo, hi = SHOULDER_LIMIT[FRONT[leg]]
+        (lo, hi), (klo, khi) = leg_limits(leg)
         row[8 + i] = round(min(hi, max(lo, s)))
-        row[12 + i] = round(min(knee_range()[1], max(knee_range()[0], k)))
+        row[12 + i] = round(min(khi, max(klo, k)))
     return row
 
 
@@ -2055,9 +2118,9 @@ def dance_rows(results=None):
                 h = d['back_height']
                 y += d['spread'] if FRONT[leg] else -d['spread']
             s, k, _ = ik(y - sway, -(h - dip), FRONT[leg])        # feet stay put: the body moves
-            lo, hi = SHOULDER_LIMIT[FRONT[leg]]
+            (lo, hi), (klo, khi) = leg_limits(leg)
             row[8 + i] = round(min(hi, max(lo, s)))
-            row[12 + i] = round(min(knee_range()[1], max(knee_range()[0], k)))
+            row[12 + i] = round(min(khi, max(klo, k)))
         return row
     rows = [pose(0., 0.)]                                       # into the dance stance
     rows += [pose(d['sway'] * a, d['bounce'] * b) for a, b in DANCE_KEYS]
