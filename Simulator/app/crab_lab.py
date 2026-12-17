@@ -29,11 +29,20 @@ CONFIG = CRAB / 'user-data' / 'crab-config.json'
 # ============================================================================================ claw fitted or not
 # Crab Studio keeps two of everything: a model, learned gaits and firmware gaits with the claw arm fitted, and without.
 # The switch (Robot control → Move → Claw) is stored in user-data/crab-config.json.
+ROBOT_CALIBRATION = CRAB / 'robot-calibration.json'   # in git: the real robot's servo zeros and knee limit, used
+                                                       # when user-data/crab-config.json (not in git) does not set them
+
+
 def _config():
     try:
-        return json.loads(CONFIG.read_text(encoding='utf-8'))
+        base = json.loads(ROBOT_CALIBRATION.read_text(encoding='utf-8'))
+        base = {k: v for k, v in base.items() if not k.startswith('_')}
     except (OSError, ValueError):
-        return {}
+        base = {}
+    try:
+        return {**base, **json.loads(CONFIG.read_text(encoding='utf-8'))}
+    except (OSError, ValueError):
+        return base
 
 
 def _save_config(**changes):

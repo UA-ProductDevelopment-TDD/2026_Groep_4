@@ -4,6 +4,18 @@ Branch `left-walk-hustle`. This continues `handoff/CRAB_WALK_LEFT_HANDOFF.md` (r
 Studio, scripts). This file covers what changed on 17 Dec afternoon and evening: real servo calibration, the walk-left
 experiments, what we learned, and the balance training.
 
+## Start here (teammate)
+
+1. In GitHub Desktop: Fetch origin, then switch to branch `left-walk-hustle` (or clone the repo and pick it).
+2. Start `Simulator/Start Crab Studio.cmd`, open the page it shows (http://127.0.0.1:8775).
+3. Robot control → Move → Claw: **No claw** (the walks in this branch are the no-claw ones).
+4. Connect the robot over Bluetooth. Joints panel: all legs at 0 must stand straight down (the zeros in
+   `Simulator/robot-calibration.json`, section 1).
+5. Press → (walk right, works) and ← (walk left in use, see section 6). Film from the side on sand.
+6. To try another walk left: `Simulator/scripts/pick_walk.py` (PICK = '' lists them), run it, reload the page.
+7. To train: open `Simulator/scripts/train_walk_left_balance.py` in the script panel, set it bigger for your PC
+   (section 0), ▶ Run file.
+
 ## 0. Why the training settings are small (read this before training)
 
 All training here ran on Noam's PC (16 GB RAM). Crab Studio crashed once with 12 training crabs + 12 preview crabs, so
@@ -27,9 +39,10 @@ Noam measured, per servo, the Joints-panel angle that puts each real leg **strai
 (Crab names: front right = dog's left-front, back right = dog's right-front, back left = dog's right-back, front left =
 dog's left-back. Values are as typed in Studio's Joints panel, i.e. simulation joint degrees.)
 
-- Stored in `Simulator/user-data/crab-config.json` as `"servo_zero"` + `"servo_zero_enabled"` (user-data is git-ignored:
-  a copy is in `Simulator/walk-left-lab/crab-config.example.json`; copy the three `servo_zero*` keys into your own
-  `user-data/crab-config.json`). Set `"servo_zero_enabled": false` to switch it off. Restart Studio after a change.
+- Stored in git in **`Simulator/robot-calibration.json`** (`servo_zero`, `servo_zero_enabled`, `knee_limit` 120, feet
+  `v3d4`), so a fresh clone uses them automatically. `Simulator/user-data/crab-config.json` (not in git) overrides them
+  if it sets the same keys. Set `"servo_zero_enabled": false` to switch them off. Restart Studio after a change.
+  Re-measure the zeros if a servo is replaced or recalibrated (Joints panel: move each leg until it is straight down).
 - **The simulator and the trainer think in true angles** (0 = straight down). **Studio adds each servo's zero to every
   angle it sends to the robot**, in one place: `Simulator/app/web/bittle-link/link.js` (`mapAngle`, `mapSkill`,
   `setZeroOffsets`). That covers walks, spins, postures (crab stance...), K uploads, streaming, Joints/console sliders and

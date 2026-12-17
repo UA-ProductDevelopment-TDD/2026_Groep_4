@@ -1,0 +1,7 @@
+{
+  "_note": "Noam's Bittle X crab, measured 17 Dec 2026. servo_zero: Joints-panel angle (crab names: front right 8/12, back right 9/13, back left 10/14, front left 11/15) that puts each real leg straight down; Studio adds it to every angle it sends. user-data/crab-config.json overrides these. Restart Studio after a change.",
+  "servo_zero": {"8": 8, "12": -7, "9": -12, "13": 4, "10": 6, "14": -3, "11": -4, "15": 3},
+  "servo_zero_enabled": true,
+  "knee_limit": 120,
+  "feet": "v3d4"
+}
