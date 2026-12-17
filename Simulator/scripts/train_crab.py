@@ -29,6 +29,7 @@ Running it again continues from what it learned last time, so a second run can o
 Claw fitted or not (Robot control → Move → Claw): each setting has its own model and its own learned gaits; the
 trainer learns the gaits for the setting that is selected when you press Run.
 """
+import math
 import os
 import sys
 import time
@@ -36,6 +37,10 @@ from pathlib import Path
 
 # ---- settings -----------------------------------------------------------------------------------------------
 GAITS = ['wkF']       # which commands to learn: the straight crab walk only
+MIRROR = True         # True: crab walk left is crab walk right in a mirror: one walk is learned (quick, for trying
+                      # things). False: crab walk right (wkF) and crab walk left (bk) are learned as two walks of their
+                      # own, each with its own numbers (the claw makes the crab lopsided; about twice as long).
+                      # With False, bk is learned right after wkF.
 # wkF also gives bk (crab walk right / left): one gait, learned in both directions at once. Walking left is the exact
 # mirror image of walking right (front and back legs swap roles), so the crab walks the same way both ways.
 # The other commands (wkL / wkR / bkL / bkR curves, vtL / vtR spins) keep what they learned before; add them here to
@@ -52,7 +57,7 @@ WRITE_FIRMWARE = True # write the Arduino instinct file at the end
 # how it walks: slow and steady. The body glides level at an even speed, only the legs work: one leg steps at a time
 # (three feet down at least 3/4 of the time) in the order that keeps the crab balanced without moving its body.
 MIN_SPEED = 2         # cm/s, crab walk right and left: at least this fast (2 = 1 m in 50 s); otherwise slow and steady
-LIFT = 1.0            # cm: on EVERY step, every foot's point comes out of the sand and this far above the sand surface
+LIFT = 2.0            # cm: on EVERY step, every foot's point comes out of the sand and this far above the sand surface
                       # right under it (measured in the simulator, servo speed included: the lowest of each leg's
                       # steps counts). Every cm short, on any leg, costs 100 points: more than anything else except
                       # falling over.
@@ -67,12 +72,49 @@ UNEVEN = 0            # cm: 0 = the crab trains on flat loose and flat packed sa
                       # uneven sand with bumps up to +- this (then a foot stepping into a rise often cannot clear it,
                       # and the training gets stuck on that one step)
 CHECK_UNEVEN = 1.0    # cm, bumps of the uneven sand it is checked on
-SWING = 'box'         # leg in the air: 'box' = straight up out of the sand, then forward, then straight down |
+SWING = 'step'        # leg in the air: 'step' = like 'box', but the foot stays still over the sand while it goes up
+                      # and while it comes down (no dragging out, no skidding on landing) | 'reach' = straight up,
+                      # the lower leg folds in toward the hip, the leg swings on folded, then reaches out and goes
+                      # straight down (how far it tucks in is learned: 'tuck') | 'kick' = straight up, then the
+                      # lower leg swings out away from the body, past the landing point, comes back over it and goes
+                      # straight down (leading legs; how far is learned: 'kick', at least MIN_KICK) | 'box' = straight up out
+                      # of the sand, then forward, then straight down (the foot moves with the body while going up) |
                       # 'elegant' = the shoulder starts lifting first and the knee follows smoothly (how much earlier
                       # is learned) | 'high' = foot straight up and down | 'arc'
+STEP_UP = 0.4         # 'step' swing: share of the swing spent going straight up, and the same going straight down
+                      # (0.3-0.45). More = the knee has time to lift the foot out before it swings on.
+TRAIL_LIFT_X = 1.0    # SWING 'kick': the trailing legs lift this many times higher (1.4 = 40% higher; walk left needs it)
+HIND_WEIGHT = 1.0     # how much the dog's hind legs' lift counts, both directions (1 = like the others; 2 = twice)
+TRAIL_WEIGHT = 1.0    # how much the trailing legs' lift counts (1 = like the others; 2 = twice): on the robot the
+                      # trailing legs drag first (walking left: the front legs)
+TRAIL_LIFT = 0.5      # cm: the trailing legs (the side the crab walks away from) must come this much higher out of the
+                      # sand than LIFT: on the robot they lift less than in the simulator (sand piles up in front of
+                      # them). The trainer also learns how much further out the trailing feet stand ('trail').
+BLEND = 0.0           # 'step' / 'reach': overlap of up, forward and down (0-0.5): one flowing curve instead of three
+                      # blocks. In the simulator it helps smoothness only a little and can bring back some drag.
+SMOOTH = 0.0          # how much smooth joints count (0 = ignore, 1 = noticeable): fewer sudden speed changes, less
+                      # time at the servo speed limit; costs some speed. ("jerk" and "at_limit" in the results)
+OVERLAP = 0.0         # steps overlap (0-0.4): the next leg already lifts while the previous one comes down, instead of
+                      # strictly one after another (0). Keeps the cycle slow (56-62 frames). 0.15 in the simulator:
+                      # 28 % less jerk, less time at the servo speed limit; a little more drag and wobble.
+MIN_STRIDE = 0.0      # cm: steps at least this long (0 = free). Stops the trainer shortening the steps for smoothness.
+MIN_KICK = 0.0        # cm, SWING 'kick': the lower leg swings out at least this far past the landing point (0-2).
+KICK_TRAILING = False # SWING 'kick': True = the trailing legs kick too, inward toward the body (the leading legs
+                      # always kick outward). In the simulator about as good, but the trailing feet lift a little less.
+SPIN_STYLE = 'trot'   # spins on the spot (GAITS 'vtL', 'vtR'): 'trot' = diagonal pairs at once (the old quick spin) |
+                      # 'steps' = controlled tank turn: one leg at a time around the body in the turning direction,
+                      # weight shifted off it first, the same sand step as the walk, at an even rate. Train spins in
+                      # their own run: GAITS = ['vtL', 'vtR'], OVERLAP 0, MIN_STRIDE 4, MIN_REACH 0, MIN_KICK 0.
+SPIN_SPEED = 4.0      # deg/s, SPIN_STYLE 'steps': target turning speed (4 = 45 degrees in about 11 s)
+SPIN_ORDER = 'with'   # SPIN_STYLE 'steps': legs step around the body 'with' the turn (best in the simulator) or 'against'
+MIN_REACH = 0.0       # cm: feet at least this far out from their hips (0 = free). Keeps the lower legs upright,
+                      # not angled in under the body (the trainer pulled them to 1.2 cm with OVERLAP).
+MIN_TUCK = 0.0        # SWING 'reach': tuck at least this (0-0.8), so it keeps folding in and reaching far.
+SHIFT_TIME = 0.0      # share of the step cycle the weight shift takes before each step (0 = short, as before;
+                      # up to 0.24). Slower looks calmer but made the crab wobble more in the simulator.
 LEGS_IN_SYNC = 'wave'  # 'wave': one leg at a time, front and rear in turn (the walk that works on the robot) |
                        # 'pairs': both front feet, then both rear feet, the body gliding between them | 'trot' | 'free'
-GLIDE = 0             # mm: how far the body may glide back and forth along the walk to keep its balance
+GLIDE = 8             # mm: how far the body may glide back and forth along the walk to keep its balance
                       # (0 = completely still, only the legs move)
 HOLD = True           # True: the body shifts its weight off the next leg to step in the pause before it lifts, and
                       # keeps it there until the pause before the next step (it does not go back to the middle in
@@ -83,15 +125,20 @@ MIN_DUTY = 0.75       # share of the time each foot is on the ground, at least (
 TILT = 6              # mm: how far the body may lean away from each stepping leg (that corner this much higher;
                       # 0 = stays level). Up to 6: with a level body the lifted leg tends to carry weight and drag.
 STEADY = 1.0          # how much a still body counts: no rocking, bobbing, swaying, surging or yawing (0 = ignore)
-DRAG = 1.0            # how much it counts when a foot moves on with its point still in the sand (0 = ignore;
+DRAG = 3.0            # how much it counts when a foot moves on with its point still in the sand (0 = ignore;
                       # 1 = 50 points per cm, on the worst leg)
-SLIP = 1.0            # how much it counts when the standing feet slide over the ground instead of pushing the crab on
+SLIP = 3.0            # how much it counts when the standing feet slide over the ground instead of pushing the crab on
                       # ("slips" in the log: cm slid per cm pushed). 1 = every 1 % costs 1 point (0 = ignore)
 # The servo speed limit is SERVO_LIMIT in app/crab_lab.py (250 deg/s: 6 whole degrees per 24 ms frame)
 # sandbox sweep
 SWEEP = False         # calibrate the sandbox sweep at the end (needs wkF, bk, vtL and vtR)
 SANDBOX = 1.0         # m, the sandbox is SANDBOX x SANDBOX
 LANE = 20             # cm between lanes (about one crab width)
+SWEEP_TURN = 30       # degrees: turn before and after the short diagonal walk to the next lane
+SWEEP_DIAGONAL = 20   # cm: the diagonal walk (about one body length); the lanes are SWEEP_DIAGONAL x sin(SWEEP_TURN)
+                      # apart (10 cm at 30 degrees). 0 = use LANE and SANDBOX as before.
+SWEEP_LENGTH = 60     # cm: the first lane; the lanes after it walk back to the same start line (a bit shorter)
+SWEEP_LANES = 4       # lanes: right, left, right, left (3 lane changes). 0 = as many as fit in the SANDBOX
 CRAB_FRONT = 'left'   # the side of the robot (eyes and claw face the dog's left) that is the crab's front: lanes move toward it ('right' or 'left')
 # --------------------------------------------------------------------------------------------------------------
 
@@ -160,13 +207,14 @@ class Preview:
 
 
 def sweep_sandbox(pool, results, preview):
-    print(f'\nSandbox sweep (slow walk): {SANDBOX:g} x {SANDBOX:g} m, lanes {LANE} cm apart. Playing it in physics and correcting '
-          'every move (both lane changes)...')
+    print(f'\nSandbox sweep: {SWEEP_LANES or "all"} lanes, {SWEEP_LENGTH} cm, turns of {SWEEP_TURN} degrees, diagonals of '
+          f'{SWEEP_DIAGONAL} cm. Playing it in physics and correcting every move...')
     sweep = pool.sweep(results)
     rep = sweep['report']
     print(f'  {rep["lanes"]} lanes, {rep["seconds"]:.0f} s at speed 1, ' + ('FELL' if rep['fell'] else 'did not fall') + '.')
     print('  lanes ended at ' + ', '.join(f'{v:.0f}' for v in rep['lane_positions_cm']) + ' cm across '
-          f'(lines every {LANE} cm), heading at the end {rep["heading_error_deg"]:+.0f} deg.')
+          f'(lines every {(SWEEP_DIAGONAL * math.sin(math.radians(SWEEP_TURN)) if SWEEP_DIAGONAL else LANE):.0f} cm), '
+          f'heading at the end {rep["heading_error_deg"]:+.0f} deg.')
     sand = rep.get('sand')
     if sand:
         print(f'  same times on {sand["floor"]}: lanes at ' + ', '.join(f'{v:.0f}' for v in sand['lane_positions_cm'])
@@ -190,18 +238,22 @@ def sweep_sandbox(pool, results, preview):
 def main():
     # settings first: the training crabs read them when they start
     C.set_training(min_cm_s=float(MIN_SPEED), lift_cm=float(LIFT), swing=SWING, pattern=LEGS_IN_SYNC, steady=float(STEADY),
-                   feet_kind=FEET, uneven_cm=float(UNEVEN), check_uneven_cm=float(CHECK_UNEVEN), robust=bool(ROBUST), slip=float(SLIP), drag=float(DRAG), hold=bool(HOLD), min_duty=float(MIN_DUTY), glide_mm=float(GLIDE), tilt_mm=float(TILT), lean_cm=0. if TILT else 1., sweep={'size_m': float(SANDBOX), 'lane_cm': float(LANE), 'front': CRAB_FRONT})
+                   feet_kind=FEET, uneven_cm=float(UNEVEN), check_uneven_cm=float(CHECK_UNEVEN), robust=bool(ROBUST), slip=float(SLIP), drag=float(DRAG), hold=bool(HOLD), min_duty=float(MIN_DUTY), glide_mm=float(GLIDE), tilt_mm=float(TILT), mirror=bool(MIRROR), step_up=float(STEP_UP), trail_cm=float(TRAIL_LIFT), trail_weight=float(TRAIL_WEIGHT), hind_weight=float(HIND_WEIGHT), trail_lift=float(TRAIL_LIFT_X), blend=float(BLEND), smooth=float(SMOOTH), shift_time=float(SHIFT_TIME), overlap=float(OVERLAP), min_stride_cm=float(MIN_STRIDE), min_tuck=float(MIN_TUCK), min_reach_cm=float(MIN_REACH), spin_style=SPIN_STYLE, spin_deg_s=float(SPIN_SPEED), spin_order=SPIN_ORDER, min_kick_cm=float(MIN_KICK), kick_trailing=bool(KICK_TRAILING), lean_cm=0. if TILT else 1., sweep={'size_m': float(SANDBOX), 'lane_cm': float(LANE), 'front': CRAB_FRONT, 'turn_deg': float(SWEEP_TURN), 'diagonal_cm': float(SWEEP_DIAGONAL), 'lane_length_cm': float(SWEEP_LENGTH), 'lanes': int(SWEEP_LANES)})
+    gaits = list(GAITS)
+    if not MIRROR and 'wkF' in gaits and 'bk' not in gaits:
+        gaits.insert(gaits.index('wkF') + 1, 'bk')      # walk left learned on its own, right after walk right
     workers = max(1, (os.cpu_count() or 2) - 1) if CRABS == 'auto' else int(CRABS)
     workers = min(workers, POPULATION)
     print(f'Training the gaits for the crab with {C.claw_word(C.CLAW).upper()} '
           '(switch it in Robot control → Move → Claw before you start).')
-    print(f'Crab trainer started {time.strftime("%H:%M")}: {len(GAITS)} commands x {GENERATIONS} rounds x {POPULATION} gaits, '
+    print(f'Crab trainer started {time.strftime("%H:%M")}: {len(gaits)} commands x {GENERATIONS} rounds x {POPULATION} gaits, '
           f'each tried on loose and on packed dry sand, by {workers} crabs at the same time.')
     print(f'Floors: ' + ', '.join(c['name'] for c in C.CONDITIONS[:C.N_TRAIN]) + '; checked at the end on: '
           + ', '.join(c['name'] for c in C.CONDITIONS[C.N_TRAIN:]) + f'. Feet: {FEET}; every foot {LIFT} cm out of the sand on '
           f'every step; body glide {GLIDE} mm, lean {TILT} mm; servos {C.SERVO_LIMIT:g} deg/s.')
-    print(f'Straight crab walk, slow and steady (at least {MIN_SPEED} cm/s), walking left = walking right in a mirror, '
-          f'timed like the Petoi firmware ({C.FRAME_S * 1000:g} ms per frame); feet up {LIFT} cm ({SWING} steps), '
+    print(f'Straight crab walk, slow and steady (at least {MIN_SPEED} cm/s), '
+          + ('walking left = walking right in a mirror, ' if MIRROR else 'walking right and left learned separately, ')
+          + f'timed like the Petoi firmware ({C.FRAME_S * 1000:g} ms per frame); feet up {LIFT} cm ({SWING} steps), '
           f'legs: {LEGS_IN_SYNC}, still body {STEADY}; servos at most {C.SERVO_LIMIT:g} deg/s.')
     preview = Preview(POPULATION) if PREVIEW else None
     if preview:
@@ -214,12 +266,12 @@ def main():
         results = C.seed_results()
     t0 = clock()
     try:
-        for n, task in enumerate(GAITS, 1):
+        for n, task in enumerate(gaits, 1):
             if task not in C.TASKS:
                 print('Unknown command', task, '- skipped')
                 continue
-            if C.TASKS[task].get('pair_of'):
-                if C.TASKS[task]['pair_of'] not in GAITS:
+            if MIRROR and C.TASKS[task].get('pair_of'):
+                if C.TASKS[task]['pair_of'] not in gaits:
                     print(f'\n{task} is learned together with {C.TASKS[task]["pair_of"]}: put that in GAITS.')
                 continue
             start = None
@@ -235,11 +287,15 @@ def main():
                 print(f'  starting from the walk learned for feet {C.feet()} on uneven sand')
             if START_FROM:
                 kept_walk = results.get('walks', {}).get(START_FROM) or results.get(START_FROM)
+                if (kept_walk and task not in kept_walk and 'wkF' in kept_walk and C.TASKS[task]['mode'] == 'spin'
+                        and C.spin_steps()):              # spin from a walk: its step, with long strides close in
+                    kept_walk = dict(kept_walk, **{task: {'params': dict(kept_walk['wkF']['params'], stride=.05,
+                                                                         reach=.015, kick=0., frames=60)}})
                 if not (kept_walk and task in kept_walk):
                     raise SystemExit(f'START_FROM: no walk "{START_FROM}" in the results (run pick_walk.py to list them)')
                 start = dict(C.params_of(task), **kept_walk[task]['params'])
                 print(f'  starting from the kept walk "{START_FROM}"')
-            print(f'\n[{n}/{len(GAITS)}] learning {task}: {C.TASKS[task]["label"]}')
+            print(f'\n[{n}/{len(gaits)}] learning {task}: {C.TASKS[task]["label"]}')
             best = C.learn(pool.evaluate_many, task, generations=GENERATIONS, popsize=POPULATION, start=start,
                            record=bool(preview), on_round=(lambda t, g, rs, b: preview.offer(rs, b)) if preview else None)
             previous = results['gaits'].get(task)
@@ -248,11 +304,12 @@ def main():
                 print(f'  kept the gait from {previous["learned"]}: it still scores better ({previous["score"]:.1f})')
             else:
                 best.pop('trace', None)
-                pair = C.TASKS[task].get('pair')
+                pair = C.pair_of(task)
                 if previous and previous.get('learned'):     # the walk it replaces stays in the results (pick_walk.py)
-                    walks = results.setdefault('walks', {})
-                    walks.setdefault(f'learned {previous["learned"]}', {t: results['gaits'][t] for t in (task, pair)
-                                                                         if t and t in results['gaits']})
+                    saved = results.setdefault('walks', {}).setdefault(f'learned {previous["learned"]}', {})
+                    for t in (task, pair):
+                        if t and t in results['gaits']:
+                            saved.setdefault(t, results['gaits'][t])
                 results['gaits'][task] = C.result_entry(task, best)
                 if pair and best.get('pair'):            # the same gait played the other way
                     results['gaits'][pair] = C.result_entry(pair, dict(best['pair'], params=best['params']))

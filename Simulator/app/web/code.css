@@ -8,3 +8,4 @@
   .code-layout{min-height:80px}
   .code-head h2{font-size:13px}
 }
+#codePanel{position:relative}.code-resize{position:absolute;left:0;right:0;top:-4px;height:9px;cursor:ns-resize;z-index:5}.code-resize::after{content:'';position:absolute;left:50%;top:3px;width:46px;height:3px;margin-left:-23px;border-radius:2px;background:#4a5a68}.code-resize:hover::after{background:var(--accent)}

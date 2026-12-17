@@ -63,7 +63,7 @@ def set_knees_reversed(reversed_):
 TRAINING_DEFAULT = {
     'walk_cm_s': 5.,       # crab walk right / left (wkF / bk): 5 cm/s = 1 m in 20 s
     'lift_cm': 4.,         # every foot lifts at least this high (cm) on each step
-    'swing': 'elegant',    # leg in the air: 'elegant' (joints: shoulder leads, knee follows smoothly), 'high', 'arc'
+    'swing': 'elegant',    # leg in the air: 'elegant' (joints: shoulder leads, knee follows smoothly), 'step', 'box', 'high', 'arc'
     'pattern': 'trot',     # legs in sync: 'trot' (diagonal pairs together), 'wave' (one leg at a time), 'free'
     'elegance': 1.,        # weight of smoothness: body bobbing up and down, rocking (0 = ignore)
     'lean_cm': 1.0,        # one-leg-at-a-time walks: the body leans at least this much away from each stepping leg
@@ -80,6 +80,35 @@ TRAINING_DEFAULT = {
     'steady': 1.,          # weight of a steady body: as little wobble (rocking) as possible (0 = ignore)
     'min_cm_s': 3.,        # crab walk right / left: at least this fast; otherwise as slow and steady as it gets
     'uneven_cm': 2.,       # the uneven sand: bumps and hollows up to +- this (cm)
+    'step_up': .3,         # 'step' swing: share of the swing spent going straight up (the same going straight down);
+                           # more = the knee has more time to lift the foot before it swings on
+    'trail_cm': 0.,        # straight walk: the trailing legs (the side the crab walks away from) must come this much
+                           # higher out of the sand than lift_cm (the simulator is too kind to them: sand piles up)
+    'blend': 0.,           # 'step' / 'reach': how much the parts of the swing overlap (0 = up, then forward, then down;
+                           # .5 = the foot already moves on in the second half of going up and starts down before the
+                           # end of the swing: one flowing curve instead of three blocks)
+    'smooth': 0.,          # how much smooth joints count: no sudden speed changes, not running at the speed limit
+    'shift_time': 0.,      # one-leg-at-a-time walks with 'hold': share of the step cycle the body takes to shift its
+                           # weight before each step (0 = as before: as short as the pause between steps allows)
+    'min_stride_cm': 0.,   # step length at least this (cm; 0 = free): the trainer can't shorten the steps to buy smoothness
+    'min_reach_cm': 0.,    # feet stand at least this far out from their hips (cm; 0 = free): lower legs more upright,
+                           # not angled in under the body
+    'min_tuck': 0.,        # 'reach' swing: tuck at least this (0-0.8): it keeps the fold-in and far reach
+    'min_kick_cm': 0.,     # 'kick' swing: the lower leg swings out at least this far (cm)
+    'kick_trailing': False,  # 'kick' swing: the trailing legs kick too (inward, toward the body; leading legs kick out)
+    'trail_lift': 1.,      # 'kick' swing: the trailing legs lift this many times higher than the leading legs
+    'hind_weight': 1.,     # straight walks: how much the dog's hind legs' lift counts (1 = like the others)
+    'trail_weight': 1.,    # straight walks: how much the trailing legs' lift counts (1 = like the others; 3 = three times)
+    'overlap': 0.,         # one-leg-at-a-time walks: share of a step (0-0.4) the next leg is already lifting while the
+                           # previous one comes down (0 = strictly one after another). Smoother, less balance.
+    'spin_style': 'trot',  # spin on the spot (vtL / vtR): 'trot' = diagonal pairs at once (quick) | 'steps' = one leg at
+                           # a time in a fixed order around the body, weight shifted off it first, the same sand step as
+                           # the walk (lift, swing), turning at an even rate
+    'spin_deg_s': 20.,     # spin target, deg/s ('steps': slower costs a lot, much faster costs too; 4 = 45 deg in ~11 s)
+    'spin_order': 'with',  # 'steps': legs step around the body 'with' the turn or 'against' it, or 'diagonal': diagonal
+                           # pairs with a pause, all four feet down, between them
+    'mirror': True,        # crab walk left = crab walk right in a mirror (one walk learned: quick). False: walk right and
+                           # walk left are learned as two walks of their own (the claw makes the crab lopsided)
 }
 PATTERNS = {'trot': {'phase_rf': .5, 'phase_rb': 0., 'phase_lb': .5},
             'wave': {'phase_rb': .25, 'phase_rf': .5, 'phase_lb': .75},
@@ -87,6 +116,10 @@ PATTERNS = {'trot': {'phase_rf': .5, 'phase_rb': 0., 'phase_lb': .5},
             # rear while the front feet step and toward the front while the rear feet step, so it only moves twice per
             # step cycle, in the pauses with all four feet down (the phases follow the duty: params_of)
             'pairs': {'phase_rf': .23, 'phase_rb': .5, 'phase_lb': .73},
+            # one leg at a time around the body (spin 'steps'): front left, back left, back right, front right
+            # (counter-clockwise seen from above) or the other way round
+            'around_ccw': {'phase_lb': .25, 'phase_rb': .5, 'phase_rf': .75},
+            'around_cw': {'phase_rf': .25, 'phase_rb': .5, 'phase_lb': .75},
             'free': None}
 SWEEP_DEFAULT = {
     'size_m': 1.,          # sandbox: size x size metres
@@ -94,6 +127,11 @@ SWEEP_DEFAULT = {
     'crab_cm': 20.,        # crab length along the lane (the dog's length): the lane is the sandbox minus this
     'depth_cm': 15.,       # crab depth across the lane
     'front': 'left',       # which side of the dog is the crab's front (eyes, claw; the lanes move toward it)
+    'turn_deg': 45.,       # lane change: turn this much, walk the diagonal, turn back
+    'diagonal_cm': 0.,     # lane change: the diagonal walk (0 = lane_cm / sin(turn_deg)); set: lanes are this x sin(turn)
+                           # apart and lane_cm is not used
+    'lane_length_cm': 0.,  # first lane's length (0 = the sandbox minus the crab's length)
+    'lanes': 0,            # how many lanes (0 = as many as fit in the sandbox)
 }
 
 
@@ -102,6 +140,17 @@ def training():
     if t['pattern'] not in PATTERNS:
         t['pattern'] = 'trot'
     return t
+
+
+def mirrored():
+    """Training setting 'mirror': True = crab walk left (bk) is crab walk right (wkF) in a mirror, learned together as
+    one walk. False = each is learned on its own, with its own numbers and its own score."""
+    return bool(TRAIN.get('mirror', True))
+
+
+def pair_of(task):
+    """The gait learned together with this one (wkF -> bk) when the walk is mirrored, else None."""
+    return TASKS[task].get('pair') if mirrored() else None
 
 
 def sweep_settings():
@@ -240,6 +289,13 @@ PARAMS = [
     ('shift', 0., .022),       # m: ... and moves away from it along the walk, onto the three standing legs
     ('trim', -.012, .012),     # m: the body sits this far toward the head over its feet (the same walking either way:
                                # it balances the robot's own weight, e.g. the neck servo at the head end)
+    ('tuck', 0., .8),
+    ('kick', 0., .025),        # 'kick' swing: how far (m) the lower leg swings out, away from the body, late in the swing          # 'reach' swing: how far the foot is pulled in toward the hip in the middle of the swing
+                               # (0 = not at all, .8 = almost under the hip): the knee folds the lower leg in, the leg
+                               # is lifted and swung on folded, then the lower leg reaches out to the next spot
+    ('trail', 0., .020),       # m: the trailing legs (the side the crab walks away from) stand this much further out
+                               # along the walk, so they do not end their push folded under the body (no knee left to
+                               # lift with). Straight walks only.
 ]
 SCALES = ['scale_lf', 'scale_rf', 'scale_rb', 'scale_lb']
 NAMES = [n for n, _, _ in PARAMS]
@@ -267,11 +323,22 @@ ORDER = ['wkF', 'bk', 'wkL', 'wkR', 'bkL', 'bkR', 'vtL', 'vtR']
 BASE = {'height': .095, 'reach': .026, 'stride': .036, 'lift': .014, 'frames': 24, 'duty': .5,
         'phase_rf': .5, 'phase_rb': 0., 'phase_lb': .5, 'pitch': 0., 'roll': 0.,
         'scale_lf': 1., 'scale_rf': 1., 'scale_rb': 1., 'scale_lb': 1., 'lead': .05, 'lean': .007, 'shift': .008,
-        'trim': 0.}
+        'trim': 0., 'trail': 0., 'tuck': .4, 'kick': .010}
 
 
 def sides(left, right):
     return {'scale_lf': left, 'scale_lb': left, 'scale_rf': right, 'scale_rb': right}
+
+
+def overlap():
+    """Training setting 'overlap' (0-0.4): share of a step during which the next leg already lifts."""
+    return max(0., min(.4, TRAIN.get('overlap', 0.)))
+
+
+def wave_duty():
+    """One-leg-at-a-time walk: share of the cycle a foot is down. Each leg's swing lasts a quarter cycle plus the
+    overlap, so the next leg lifts while the previous one is still coming down."""
+    return 1 - .25 * (1 + overlap())
 
 
 def _apply_training():
@@ -283,11 +350,24 @@ def _apply_training():
     PARAMS[NAMES.index('lift')] = ('lift', lift, max(.020, lift + .015))
     if TRAIN['pattern'] in ('wave', 'pairs'):         # one leg in the air at a time (walks); spins trot (task_pattern)
         low = max(.78 if TRAIN['pattern'] == 'pairs' else .75, min(.88, TRAIN.get('min_duty', .75)))
-        PARAMS[NAMES.index('duty')] = ('duty', low, .90)  # all four feet down between steps: 1 - 4 x (1 - duty)  # three feet down at least 3/4 of the time
+        PARAMS[NAMES.index('duty')] = ('duty', low, .90)
+        if TRAIN['pattern'] == 'wave' and overlap():      # steps overlap: the duty follows from the overlap
+            PARAMS[NAMES.index('duty')] = ('duty', wave_duty(), wave_duty() + .005)
+            PARAMS[NAMES.index('frames')] = ('frames', 56, 62)   # and the cycle stays slow (smooth, not hurried)
+        else:
+            PARAMS[NAMES.index('frames')] = ('frames', 16, 62)  # all four feet down between steps: 1 - 4 x (1 - duty)  # three feet down at least 3/4 of the time
     else:
         PARAMS[NAMES.index('duty')] = ('duty', .45, .78)
     lean = max(0., min(.016, TRAIN.get('lean_cm', 1.) / 100))
     PARAMS[NAMES.index('lean')] = ('lean', lean, lean + .006)
+    stride = max(.012, min(.040, TRAIN.get('min_stride_cm', 0.) / 100))
+    PARAMS[NAMES.index('stride')] = ('stride', stride, .052)
+    reach = max(.012, min(.040, TRAIN.get('min_reach_cm', 0.) / 100))
+    PARAMS[NAMES.index('reach')] = ('reach', reach, .048)
+    tuck = max(0., min(.7, TRAIN.get('min_tuck', 0.)))
+    PARAMS[NAMES.index('tuck')] = ('tuck', tuck, .8)
+    kick = max(0., min(.020, TRAIN.get('min_kick_cm', 0.) / 100))
+    PARAMS[NAMES.index('kick')] = ('kick', kick, .025)
     glide = max(0., min(.022, TRAIN.get('glide_mm', 0.) / 1000))
     PARAMS[NAMES.index('shift')] = ('shift', 0., glide)
     LOW = np.array([lo for _, lo, _ in PARAMS], float)
@@ -429,12 +509,35 @@ def stance_row(g):
     return row
 
 
-def swing(u, lift, shape=None):
+def step_times():
+    """'step' / 'reach' swing: (a, a1) = share of the swing going up (and down), and the share before the foot starts
+    forward (and after it stops): a1 < a when the parts overlap (training setting blend)."""
+    a = max(.1, min(.45, TRAIN.get('step_up', .3)))
+    return a, a * (1 - max(0., min(.6, TRAIN.get('blend', 0.))))
+
+
+KICK_LATE = 1.94  # 'kick' swing: the foot is furthest out at 70 % of the time in the air (.7 ** 1.94 = .5)
+TUCK_UP = .015   # m: 'reach' swing, how much higher a fully tucked foot is carried (the folded leg is shorter)
+
+
+def swing(u, lift, shape=None, back=0.):
     """Foot path in the air, u 0..1 -> (forward 0..1 of the step, height). 'high' (training setting SWING): the foot
     first goes almost straight up, is carried forward high and flat, and is put down almost straight (it lifts out of
     sand instead of dragging through it, and lands without scooping). 'arc': a plain half-sine arc."""
     if (shape or TRAIN.get('swing', 'high')) == 'arc':
         return (1 - math.cos(math.pi * u)) / 2, lift * math.sin(math.pi * u)
+    if (shape or TRAIN.get('swing', 'high')) == 'step':
+        # planted box step: like 'box', but the foot stays still over the ground while it goes up and while it goes
+        # down (it keeps moving back under the gliding body at the standing speed). 'box' holds the foot still under
+        # the body instead, so the gliding body carried the foot sideways through the sand while it was coming up, and
+        # it landed moving. back = how far the foot moves back (share of the step) in each of those two phases.
+        a, a1 = step_times()
+        z = lift * (_smooth(u / a) if u < a else _smooth((1 - u) / a) if u > 1 - a else 1.)
+        if u < a1:
+            return -back * u / a1, z
+        if u > 1 - a1:
+            return 1. + back * (1 - u) / a1, z
+        return -back + (1 + 2 * back) * _smooth((u - a1) / (1 - 2 * a1)), z
     if (shape or TRAIN.get('swing', 'high')) == 'box':
         # box step: straight up out of the sand to full height, then forward at that height, then straight down
         a = .3
@@ -478,8 +581,10 @@ def _lean(g, t, offsets):
     side and at its end stand taller, the others lower) and moves along the walk away from it, onto the three legs
     that stay down; it comes back after the foot is down again. Returns height offsets per leg and the feet's shift."""
     lean, shift = g.get('lean', 0.), g.get('shift', 0.)
-    if not (lean or shift) or g['duty'] < .7:            # only for one-leg-at-a-time walks
+    if not (lean or shift) or g['duty'] < .64:            # only for one-leg-at-a-time walks
         return {leg: 0. for leg in LEGS}, 0.
+    if g.get('steps_around'):                            # spin, one leg at a time around the body
+        return _hold_weight(g, t, offsets, lean, shift) if TRAIN.get('hold', True) else ({leg: 0. for leg in LEGS}, 0.)
     if g.get('phase_rf', .5) < .45 and abs(g.get('phase_rb', 0.) - .5) < .01:   # 'pairs' timing (front, front, rear, rear)
         return {leg: 0. for leg in LEGS}, shift * _pair_glide(g, t, offsets)
     if TRAIN.get('hold', True) and PATTERN is PATTERNS.get('wave'):
@@ -521,6 +626,10 @@ def _hold_weight(g, t, offsets, lean, shift):
     (it does not go back to the middle in between). Training setting 'hold'."""
     swing = 1 - g['duty']
     pre = min(.12, max(.03, .25 - swing))                # the pause with all four feet down (at least a short glide)
+    if overlap():                                        # overlapping steps: the weight moves on during the overlap
+        pre = max(pre, swing - .25 + .03)
+    if TRAIN.get('shift_time', 0.):                      # smoother: a slower weight shift (it starts while the
+        pre = max(pre, min(.24, TRAIN['shift_time']))    # previous foot is still in the air)
     events = {leg: (offsets[leg] + g['duty'] - pre) % 1. for leg in LEGS}
     since = sorted(LEGS, key=lambda leg: (t - events[leg]) % 1.)
     now, before = since[0], since[1]                     # the last leg the weight moved off, and the one before it
@@ -565,15 +674,45 @@ def _foot_points(g, direction):
         for leg in LEGS:
             step = direction * g['stride'] * g['scale_' + leg.lower()]
             y0 = (g['reach'] if FRONT[leg] else -g['reach']) + lean_y
+            if FRONT[leg] != (direction > 0):                    # trailing leg: further out, away from the walk
+                y0 += (1 if FRONT[leg] else -1) * g.get('trail', 0.)
             z0 = -g['height'] - lean_z[leg]
             ph = (f / n - offsets[leg]) % 1.
             if ph < g['duty']:                                   # on the floor, sliding back
                 pt = (y0 + step * (.5 - ph / g['duty']), z0)
                 row.append((pt, pt))
+            elif TRAIN.get('swing') == 'reach':                   # tuck, lift, swing folded, reach out, plant
+                u = (ph - g['duty']) / (1 - g['duty'])
+                _, a1 = step_times()
+                back = a1 * (1 - g['duty']) / g['duty']
+                fy, fz = swing(u, g['lift'], 'step', back=back)  # straight up and down, the foot still over the sand
+                y = y0 + step * (-.5 + fy)
+                if a1 < u < 1 - a1:                              # in the air: the foot comes in toward the hip and up
+                    b = math.sin(math.pi * (u - a1) / (1 - 2 * a1))   # (the lower leg folds in), then out again
+                    y *= 1 - g.get('tuck', 0.) * b
+                    fz += g.get('tuck', 0.) * TUCK_UP * b
+                pt = (y, z0 + fz)
+                row.append((pt, pt))
+            elif TRAIN.get('swing') == 'kick':                    # lift, lower leg swings out, plant
+                u = (ph - g['duty']) / (1 - g['duty'])
+                _, a1 = step_times()
+                back = a1 * (1 - g['duty']) / g['duty']
+                lift = g['lift'] * (TRAIN.get('trail_lift', 1.) if FRONT[leg] != (step > 0) else 1.)
+                fy, fz = swing(u, lift, 'step', back=back)       # straight up and down, the foot still over the sand
+                y = y0 + step * (-.5 + fy)
+                kick_leg = TRAIN.get('kick_trailing') or FRONT[leg] == (step > 0)   # leading legs (trailing: setting)
+                if kick_leg and a1 < u < 1 - a1:                 # in the air: the foot swings out, away from the body
+                    s_ = (u - a1) / (1 - 2 * a1)                 # (the knee opens), furthest late in the swing, then
+                    b = math.sin(math.pi * s_ ** KICK_LATE)      # comes back in over its landing point and plants
+                    y += (1 if step > 0 else -1) * g.get('kick', 0.) * b   # past its landing point: leading
+                                                                 # legs out, trailing legs in toward the body
+                pt = (y, z0 + fz)
+                row.append((pt, pt))
             elif TRAIN.get('swing') == 'elegant':                 # in the air: joint by joint
                 row.append(elegant_swing((ph - g['duty']) / (1 - g['duty']), g, y0, z0, step))
             else:                                                # in the air, swinging forward
-                fy, fz = swing((ph - g['duty']) / (1 - g['duty']), g['lift'])
+                back = step_times()[1] * (1 - g['duty']) / g['duty']   # 'step': standing speed x time before it swings
+                fy, fz = swing((ph - g['duty']) / (1 - g['duty']), g['lift'], back=back)
                 pt = (y0 + step * (-.5 + fy), z0 + fz)
                 row.append((pt, pt))
         out.append(row)
@@ -616,6 +755,8 @@ def gait_rows(g, direction, mirror=False, limit=True):
 def task_rows(task, g, limit=True):
     """The frames of one command: crab walk left (a pair's second gait) is the mirror image of crab walk right."""
     spec = TASKS[task]
+    if not mirrored():                                   # walk right and walk left each on their own
+        return gait_rows(g, spec['direction'], limit=limit)
     if spec.get('pair_of'):
         return gait_rows(dict(g, mirrored=True), spec['direction'], mirror=True, limit=limit)
     if spec.get('pair'):
@@ -656,19 +797,30 @@ def params_of(task, x=None):
         g.update({n: float(v) for n, v in zip(NAMES, LOW + np.clip(x, 0, 1) * (HIGH - LOW))})
     if TASKS[task]['mode'] not in ('curve', 'spin'):
         g.update({k: 1. for k in SCALES})
+    g.pop('steps_around', None)
+    if TASKS[task]['mode'] == 'spin' and spin_steps():   # tank turn: left feet back, right feet forward (or the other
+        g.update(sides(-1., 1.) if TASKS[task]['yaw'] > 0 else sides(1., -1.))   # way): same step on every leg
+        if TRAIN.get('spin_order') != 'diagonal':
+            g['steps_around'] = 1.
     if TASKS[task]['mode'] == 'pace':                    # straight walk: the body stays level, or leans at most tilt_mm
         g.update(lean=min(max(0., g.get('lean', 0.)), TRAIN.get('tilt_mm', 0.) / 1000))   # away from the stepping leg
+    if TASKS[task]['mode'] != 'pace':                    # trailing legs further out: straight walks only
+        g['trail'] = 0.
     pattern = task_pattern(task)
     if pattern:                                          # legs in sync: fixed timing pattern
         g.update(pattern)
-        if pattern is PATTERNS['wave']:
-            g['duty'] = max(g['duty'], .75)              # three feet always on the floor
+        if pattern is PATTERNS['wave'] or pattern in (PATTERNS['around_ccw'], PATTERNS['around_cw']):
+            g['duty'] = wave_duty() if overlap() else max(g['duty'], .75)   # three feet down (but in the overlap)
         elif pattern is PATTERNS['pairs']:
             g['duty'] = max(g['duty'], .78)
             air = 1 - g['duty']                          # front feet right after each other, rear feet half a cycle on
             g.update(phase_rf=air + .01, phase_rb=.5, phase_lb=.5 + air + .01)
         elif TRAIN['pattern'] in ('wave', 'pairs'):
             g['duty'] = min(g['duty'], .78)
+        if task == 'bk' and not mirrored():              # walk left on its own: the legs step in the order of walk right
+            ph = {'LF': 0., 'RF': g['phase_rf'], 'RB': g['phase_rb'], 'LB': g['phase_lb']}   # seen in a mirror
+            mirror = {'LF': 'LB', 'RF': 'RB', 'RB': 'RF', 'LB': 'LF'}
+            g.update({f'phase_{leg.lower()}': (ph[mirror[leg]] - ph[mirror['LF']]) % 1. for leg in ('RF', 'RB', 'LB')})
     for i, n in enumerate(NAMES):                        # inside the allowed range (lift at least lift_cm)
         if not (n == 'lean' and TASKS[task]['mode'] == 'pace'):
             g[n] = float(min(HIGH[i], max(LOW[i], g[n])))
@@ -1098,7 +1250,20 @@ def score(task, m, clamps):
     out_of_sand = mode in ('pace', 'spin')              # straight walk and spin: every foot out of the sand by lift_cm
     legs = m.get('clear_legs') if out_of_sand else m.get('lift_legs')
     if legs:
-        penalty += (100 if out_of_sand else 15) * max(0., TRAIN['lift_cm'] - min(legs)) + 4 * (max(legs) - min(legs))
+        need = [TRAIN['lift_cm']] * 4
+        if mode == 'pace':                               # trailing legs (rear walking right, front walking left): more
+            need = [TRAIN['lift_cm'] + (TRAIN.get('trail_cm', 0.) if FRONT[leg] != (spec['direction'] > 0) else 0.)
+                    for leg in LEGS]
+        penalty += ((100 if out_of_sand else 15) * max(0., max(n - h for n, h in zip(need, legs)))
+                    + 4 * (max(legs) - min(legs)))
+        if mode == 'pace' and TRAIN.get('trail_weight', 1.) > 1:   # the trailing legs' lift counts extra (on the robot
+            trailing = [h for leg, h in zip(LEGS, legs) if FRONT[leg] != (spec['direction'] > 0)]  # they drag first)
+            short = max(0., TRAIN['lift_cm'] + TRAIN.get('trail_cm', 0.) - min(trailing))
+            penalty += 100 * (TRAIN['trail_weight'] - 1) * short
+        if mode == 'pace' and TRAIN.get('hind_weight', 1.) > 1:    # the dog's hind legs' lift counts extra (both
+            hind = [h for leg, h in zip(LEGS, legs) if not FRONT[leg]]  # directions; on the robot they drag first)
+            short = max(0., TRAIN['lift_cm'] - min(hind))
+            penalty += 100 * (TRAIN['hind_weight'] - 1) * short
     if mode == 'pace':
         # feet that slip: every 1 % they slide (for what they push) costs `slip` points (the crab steps on the spot)
         penalty += TRAIN.get('slip', 1.) * 100 * m.get('slip', 0.)
@@ -1132,6 +1297,15 @@ def score(task, m, clamps):
     # spin: turn as fast as the target (20 deg/s: calm, with the servo speed limit), for little energy, without
     # wandering off. Not turning costs more than any wobble or effort it saves.
     rate = math.copysign(1, spec['yaw']) * m['yaw_rate']
+    if spin_steps():                                     # controlled: the target rate (faster costs too), feet that
+        target = max(3., TRAIN.get('spin_deg_s', 20.))   # don't drag, the body balanced over three feet, even turning
+        miss = max(0., target - rate) + .5 * max(0., rate - 1.3 * target)
+        # turning on the spot always scrapes the feet sideways a little (the legs can't step sideways): drag counts less
+        penalty += TRAIN.get('drag', 1.) * 15 * max(m.get('drag_legs') or [0.])
+        short = max(0., MARGIN_MM - m.get('margin_mm', MARGIN_MM))
+        penalty += 4 * short + 6 * max(0., -m.get('margin_mm', 0.))
+        penalty += 2 * max(0., m.get('lag', 0.) - 3)
+        return -500 * miss / target - 10 * m['power'] - 300 * m['v'] - penalty   # not turning at all: -500
     shortfall = max(0., abs(spec['yaw']) - rate)
     return -8 * shortfall - 10 * m['power'] - 300 * m['v'] - penalty
 
@@ -1140,7 +1314,7 @@ def evaluate(lab, task, g, conditions=(0, 1), record=False):
     """Score one gait on the given floors; record keeps the motion on the first floor for the 3D preview.
     A paired gait (wkF / bk) is also played the other way: the score is the worse direction, minus how
     different the two are, so the crab walks the same way to the left and to the right. 'pair' has the other one."""
-    pair = TASKS[task].get('pair')
+    pair = pair_of(task)
     one = _evaluate_one(lab, task, g, conditions, record)
     if not pair:
         return one
@@ -1172,7 +1346,16 @@ def _evaluate_one(lab, task, g, conditions=(0, 1), record=False):
     for m in results:
         m['joint_speed'] = speed
         m['lag'] = lag
-    scores = [score(task, m, clamps) - .1 * max(0., speed - MAX_JOINT_SPEED) for m in results]
+    # smoothness: how suddenly the joints change speed (deg per frame per frame, mean over joints and frames) and how
+    # much of the time a joint runs at the servo speed limit
+    d1 = np.diff(np.vstack([a, a[:1]]), axis=0)
+    jerk = float(np.abs(np.diff(np.vstack([d1, d1[:1]]), axis=0)).mean())
+    at_limit = float((np.abs(d1) >= SERVO_LIMIT * FRAME_S - 1).mean())
+    for m in results:
+        m['jerk'] = round(jerk, 2)
+        m['at_limit'] = round(at_limit, 3)
+    smooth = TRAIN.get('smooth', 0.) * (20 * jerk + 200 * at_limit)
+    scores = [score(task, m, clamps) - .1 * max(0., speed - MAX_JOINT_SPEED) - smooth for m in results]
     worst = int(np.argmin(scores))
     return {'score': float(min(scores)), 'metrics': results[worst], 'all': results, 'rows': rows, 'ratio': ratio,
             'clamps': clamps, 'trace': trace}
@@ -1232,16 +1415,30 @@ class CMAES:
 
 def free_mask(task):
     """Which numbers a task may change: straight gaits keep both sides stepping the same way."""
-    turning = TASKS[task]['mode'] in ('curve', 'spin')
+    turning = TASKS[task]['mode'] == 'curve' or (TASKS[task]['mode'] == 'spin' and not spin_steps())
     pattern = task_pattern(task)
     glide = TASKS[task]['mode'] == 'pace'
     return np.array([(turning or n not in SCALES) and not (pattern and n in pattern)
-                     and not (glide and n == 'lean') for n in NAMES])
+                     and not (glide and n == 'lean') and (glide or n != 'trail')
+                     and (n != 'tuck' or TRAIN.get('swing') == 'reach')
+                     and (n != 'kick' or TRAIN.get('swing') == 'kick') for n in NAMES])
+
+
+def spin_steps():
+    """Training setting spin_style 'steps': spins step one leg at a time around the body."""
+    return TRAIN.get('spin_style', 'trot') == 'steps'
 
 
 def task_pattern(task):
     """Leg timing for a task: the training setting, but spins on the spot always trot (diagonal pairs): turning on the
     spot needs it, and standing still it is stable anyway."""
+    if TASKS[task]['mode'] == 'spin' and spin_steps() and TRAIN.get('spin_order') == 'diagonal':
+        return PATTERNS['trot']                          # diagonal pairs, with a pause (all four down) between them
+    if TASKS[task]['mode'] == 'spin' and spin_steps():
+        left = TASKS[task]['yaw'] > 0                    # turning left = counter-clockwise seen from above
+        if TRAIN.get('spin_order', 'with') == 'against':
+            left = not left
+        return PATTERNS['around_ccw' if left else 'around_cw']
     if TASKS[task]['mode'] == 'spin' and PATTERN:
         return PATTERNS['trot']
     return PATTERN
@@ -1318,8 +1515,15 @@ def _gait(results, name):
 def sweep_plan(settings=None):
     """The sweep as moves: (command, kind, amount) with amount in m (walks) or degrees (spins), in order."""
     cfg = dict(SWEEP_DEFAULT, **(settings or sweep_settings()))
-    lane, length = cfg['lane_cm'] / 100, max(.1, cfg['size_m'] - cfg['crab_cm'] / 100)
-    lanes = max(1, int((cfg['size_m'] - cfg['depth_cm'] / 100) / lane + 1e-6) + 1)
+    turn = max(10., min(80., float(cfg.get('turn_deg') or 45.)))
+    if cfg.get('diagonal_cm'):                          # a set diagonal: the lanes are as far apart as it takes the crab
+        diag = cfg['diagonal_cm'] / 100
+        lane = diag * math.sin(math.radians(turn))
+    else:
+        lane = cfg['lane_cm'] / 100
+        diag = lane / math.sin(math.radians(turn))
+    length = cfg['lane_length_cm'] / 100 if cfg.get('lane_length_cm') else max(.1, cfg['size_m'] - cfg['crab_cm'] / 100)
+    lanes = int(cfg.get('lanes') or 0) or max(1, int((cfg['size_m'] - cfg['depth_cm'] / 100) / lane + 1e-6) + 1)
     side = 1 if cfg['front'] == 'right' else -1         # spinning left (+yaw) turns the dog's head left
     moves = [('kwkF', 'lane', length)]
     walking_right = True
@@ -1328,10 +1532,10 @@ def sweep_plan(settings=None):
         nxt = 'kbk' if walking_right else 'kwkF'
         first = 'kvtL' if walking_right == (side == 1) else 'kvtR'
         back = 'kvtR' if first == 'kvtL' else 'kvtL'
-        moves += [(first, 'spin', 45.), (nxt, 'diagonal', lane * math.sqrt(2)), (back, 'spin', 45.),
-                  (nxt, 'lane', max(.05, length - lane))]
+        moves += [(first, 'spin', turn), (nxt, 'diagonal', diag), (back, 'spin', turn),
+                  (nxt, 'lane', max(.05, length - diag * math.cos(math.radians(turn))))]
         walking_right = not walking_right
-    return moves, {'lanes': lanes, 'lane_m': lane, 'length_m': length, **cfg}
+    return moves, {**cfg, 'lanes': lanes, 'lane_m': lane, 'length_m': length, 'turn_deg': turn, 'diagonal_m': diag}
 
 
 def sweep_rates(results):
@@ -1415,7 +1619,7 @@ def _sweep_pass(lab, results, settings=None, tries=4, record=True, cond=None, dr
     for k, st in enumerate(moves):
         if st['kind'] == 'spin':
             sign = 1 if st['command'] == 'kvtL' else -1
-            heading = 0. if heading else sign * 45.
+            heading = 0. if heading else sign * info['turn_deg']
         elif st['kind'] == 'diagonal':
             lane_no += 1
         elif k:
@@ -2063,8 +2267,11 @@ def write_firmware(results, claw=None):
     target.write_text(text, encoding='utf-8')
     written.append(target)
     (FIRMWARE / ('InstinctBittleESP_crab_claw.h' if claw else 'InstinctBittleESP_crab_noclaw.h')).write_text(text, encoding='utf-8')
-    opencat = CRAB.parent / 'OpenCatEsp32-Quadruped-Robot-main' / 'OpenCatEsp32-Quadruped-Robot-main'
-    for src in (opencat / 'src', opencat / 'OpenCatEsp32' / 'src'):
+    srcs = []
+    for base in (CRAB.parent, CRAB.parent / 'Firmware'):   # next to the crab folder, or in the repo's Firmware folder
+        opencat = base / 'OpenCatEsp32-Quadruped-Robot-main' / 'OpenCatEsp32-Quadruped-Robot-main'
+        srcs += [opencat / 'src', opencat / 'OpenCatEsp32' / 'src']
+    for src in srcs:
         if src.is_dir():
             dest = src / 'InstinctBittleESP_crab.h'
             if dest.is_file():

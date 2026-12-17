@@ -1,0 +1,2 @@
+﻿..\Firmware\OpenCatEsp32-Quadruped-Robot-main\OpenCatEsp32-Quadruped-Robot-main\src\InstinctBittleESP_crab.h -> opencat1
+..\Firmware\OpenCatEsp32-Quadruped-Robot-main\OpenCatEsp32-Quadruped-Robot-main\OpenCatEsp32\src\InstinctBittleESP_crab.h -> opencat2

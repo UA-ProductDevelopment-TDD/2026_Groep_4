@@ -103,3 +103,20 @@ def arm_screw_holes(z_face, depth=6.0):
         c = c.union(cq.Workplane('XY', origin=(x, y, ARM_PLATE_Z[0] - 0.1)).circle(0.85).extrude(depth))
         h = c if h is None else h.union(c)
     return h
+
+
+SPLINE_OUTLINE = json.loads((HERE / 'p1s_spline_outline.json').read_text())
+
+
+def spline_socket(z_face, fit=0.05, floor=0.8, head_d=4.4, out=30.0):
+    """Socket that grips the output spline's teeth directly (no white servo arm), for a part whose inner face is at
+    z = z_face. 0.8 mm floor over the spline top, then the stock M2 x 4 centre screw from the outside: its head sits
+    0.8 mm above the spline top, as on the stock arm, so it bites the full ~3.2 mm."""
+    from shapely.geometry import Polygon
+    o = Polygon(SPLINE_OUTLINE).buffer(fit, join_style=1)
+    pts = [(float(x), float(y)) for x, y in list(o.exterior.coords)[:-1]]
+    top = SPLINE_TOP + 0.2
+    p = cq.Workplane('XY', origin=(0, 0, z_face - 1)).polyline(pts).close().extrude(top - z_face + 1)
+    p = p.union(cq.Workplane('XY', origin=(0, 0, top - 0.1)).circle(1.2).extrude(floor + 0.2))
+    p = p.union(cq.Workplane('XY', origin=(0, 0, top + floor)).circle(head_d / 2).extrude(out))
+    return p
