@@ -5,7 +5,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, box as sbox
 from shapely.ops import unary_union
 import arm_v4 as A4
-DX, DY, DZ = 19.0, 1.4, 28.5      # DY 1.4: claw jaws on the body centre line at grab (real shaft is +6.2 in y)
+DX, DY, DZ = 29.0, 1.4, 28.5      # DY 1.4: claw jaws on the body centre line at grab (real shaft is +6.2 in y)
 A4.E_REST += np.array([DX, DY, DZ])
 A4.E_GRAB += np.array([DX, DY, DZ])
 import arm_v6 as A

@@ -3,21 +3,14 @@
   Board: Arduino Uno R4 Minima        Servos: Petoi P2S (PWM)
 
   Wiring
-    A0 = claw servo signal
-    A1 = button  (other leg to GND, internal pull-up)
-    A2 = shoulder servo signal
-    A3 = elbow servo signal
+    A0 = button
+    A1 = claw servo signal
+    A2 = elbow servo signal
+    A3 = shoulder servo signal
     Servo power from a separate 5-8.4 V supply, GND shared with the Arduino.
 
-  Button: 1 tap = full grab-and-drop sequence (from rest):
-    1 elbow  -> -90 (claw points down, clockwise)
-    2 claw   -> open 80
-    3 shoulder -> -18 (lower, clockwise)
-    4 claw   -> close (grab)
-    5 shoulder -> +110 (128 deg up, above the head)
-    6 elbow  -> +90 (180 deg back the way it came)
-    7 claw   -> open (drop the butt)
-    8 back to rest: claw closed, elbow 0, shoulder 0 (held)
+  Button: 1 tap  = grab-and-drop as one smooth motion (keyframes in SEQ[])
+          3 taps = all servos smoothly back to 0
   Servos stay attached and powered the whole time, so the arm never drops.
 
   Tuning from the Serial Monitor (115200, newline):
@@ -31,12 +24,12 @@
 #include <Servo.h>
 
 // ---------------- pins ----------------
-const int PIN_CLAW     = A0;
-const int PIN_BUTTON   = A1;
-const int PIN_SHOULDER = A2;
-const int PIN_ELBOW    = A3;
+const int PIN_BUTTON   = A0;
+const int PIN_CLAW     = A1;
+const int PIN_ELBOW    = A2;
+const int PIN_SHOULDER = A3;
 
-// Button: works wired to GND or to 5V. The idle level of A1 is read at
+// Button: works wired to GND or to 5V. The idle level of the button pin is read at
 // startup (don't hold the button then) and "pressed" = the other level.
 int buttonIdle = HIGH;
 
@@ -46,6 +39,12 @@ const int   PULSE_MIN    = 500;
 const int   PULSE_MAX    = 2500;
 const int   PULSE_CENTER = 1500;
 const float US_PER_DEG   = 2000.0 / 290.0;   // ~6.9 us per degree
+
+// Calibration: if "s 90" in Serial Monitor really turns 80 deg, set
+// SCALE_SHOULDER = 90.0/80. Same for elbow and claw.
+const float SCALE_SHOULDER = 1.0;
+const float SCALE_ELBOW    = 1.0;
+const float SCALE_CLAW     = 1.0;
 
 // Direction per servo: +1 or -1 so that "+" means the same thing on all.
 const int DIR_SHOULDER = +1;   // + = arm up (counterclockwise)
@@ -57,15 +56,8 @@ const float LIM_SHOULDER_MIN = -90, LIM_SHOULDER_MAX = 130;
 const float LIM_ELBOW_MIN    = -120, LIM_ELBOW_MAX   = 120;
 const float LIM_CLAW_MIN     = -10,  LIM_CLAW_MAX    = 100;
 
-// ---------------- poses (TUNE THESE) ----------------
-const float REST_SHOULDER  = 0;     // arm horizontal
-const float REST_ELBOW     = 0;
-const float GRAB_ELBOW     = -90;   // claw pointing at the ground
-const float GRAB_SHOULDER  = -18;   // lower onto the butt
-const float LIFT_SHOULDER  = 110;   // above the head
-const float DROP_ELBOW     = 90;    // claw turned the other way
-const float CLAW_CLOSED    = 0;
-const float CLAW_OPEN      = 80;
+// Poses and timing of the sequence: see SEQ[] further down (TUNE THERE).
+const float REST_SHOULDER = 0, REST_ELBOW = 0, CLAW_CLOSED = 0;
 
 // ---------------- timing ----------------
 const float ARM_SPEED_DPS  = 60;    // arm move speed, deg/s (slow + smooth)
@@ -87,9 +79,9 @@ void writeDeg(Servo &s, float deg, int dir) {
 }
 
 void writeAll() {
-  writeDeg(sShoulder, curShoulder, DIR_SHOULDER);
-  writeDeg(sElbow,    curElbow,    DIR_ELBOW);
-  writeDeg(sClaw,     curClaw,     DIR_CLAW);
+  writeDeg(sShoulder, curShoulder * SCALE_SHOULDER, DIR_SHOULDER);
+  writeDeg(sElbow,    curElbow * SCALE_ELBOW,       DIR_ELBOW);
+  writeDeg(sClaw,     curClaw * SCALE_CLAW,         DIR_CLAW);
 }
 
 // Move all three together, eased (smoothstep), at the given speed.
@@ -119,30 +111,75 @@ void moveTo(float sh, float el, float cl, float speedDps) {
 void moveArm(float sh, float el) { moveTo(sh, el, curClaw, ARM_SPEED_DPS); }
 void moveClaw(float cl)          { moveTo(curShoulder, curElbow, cl, CLAW_SPEED_DPS); }
 
-// ---------------- sequences ----------------
-void step(const __FlashStringHelper *name) { Serial.println(name); }
+// ---------------- smooth sequence (keyframes) ----------------
+// One continuous motion: a monotone cubic spline runs through these
+// keyframes, so joints blend from one pose into the next without stopping,
+// and never overshoot a keyframe. A repeated value = that joint waits there.
+// ms = time to travel from the previous keyframe to this one.
+struct Key { float sh, el, cl; unsigned int ms; };
 
-void doSequence() {
-  step(F("1 elbow down"));      moveArm(curShoulder, GRAB_ELBOW);     delay(PAUSE_MS);
-  step(F("2 claw open"));       moveClaw(CLAW_OPEN);                  delay(PAUSE_MS);
-  step(F("3 shoulder down"));   moveArm(GRAB_SHOULDER, curElbow);     delay(PAUSE_MS);
-  step(F("4 claw close"));      moveClaw(CLAW_CLOSED);                delay(GRIP_HOLD_MS);
-  step(F("5 shoulder up"));     moveArm(LIFT_SHOULDER, curElbow);     delay(PAUSE_MS);
-  step(F("6 elbow over"));      moveArm(curShoulder, DROP_ELBOW);     delay(PAUSE_MS);
-  step(F("7 claw open"));       moveClaw(CLAW_OPEN);                  delay(GRIP_HOLD_MS);
-  doRest();
+const Key SEQ[] = {
+  //  shoulder, elbow, claw,  ms
+  {  0,     0,   0,    0 },   // rest
+  {  0,   -90,  80,  900 },   // elbow down + claw opens together
+  { -18,  -90,  80,  600 },   // lower onto the butt
+  { -18,  -90,   0,  450 },   // grab
+  { -18,  -90,   0,  250 },   // short hold so the grip settles
+  {  40,  -50,   0,  700 },   // start lifting, claw begins to swing
+  { 110,   90,   0, 1100 },   // above the head, claw turned over
+  { 110,   90,   0,  500 },   // hold still above the head
+  { 110,   90,  80,  900 },   // open slowly: drop the butt (slow = less current spike)
+  { 110,   90,  80, 1000 },   // hold open 1 s
+  {  0,     0,   0, 1500 },   // back to rest, claw closes on the way
+};
+const int NKEY = sizeof(SEQ) / sizeof(SEQ[0]);
+
+// Monotone (Fritsch-Butland) tangents: 0 at turning points and ends.
+float tangent(int i, int axis) {
+  if (i == 0 || i == NKEY - 1) return 0;
+  float p0 = (&SEQ[i-1].sh)[axis], p1 = (&SEQ[i].sh)[axis], p2 = (&SEQ[i+1].sh)[axis];
+  float d0 = (p1 - p0) / SEQ[i].ms, d1 = (p2 - p1) / SEQ[i+1].ms;
+  if (d0 * d1 <= 0) return 0;
+  return 2 * d0 * d1 / (d0 + d1);
 }
 
+void playSequence() {
+  Serial.println(F("sequence"));
+  for (int i = 1; i < NKEY; i++) {
+    float T = SEQ[i].ms;
+    float p0[3], p1[3], m0[3], m1[3];
+    for (int a = 0; a < 3; a++) {
+      p0[a] = (&SEQ[i-1].sh)[a]; p1[a] = (&SEQ[i].sh)[a];
+      m0[a] = tangent(i-1, a) * T; m1[a] = tangent(i, a) * T;
+    }
+    unsigned long t0 = millis();
+    while (true) {
+      float t = (millis() - t0) / T;
+      if (t > 1) t = 1;
+      float t2 = t*t, t3 = t2*t;
+      float h00 = 2*t3 - 3*t2 + 1, h10 = t3 - 2*t2 + t, h01 = -2*t3 + 3*t2, h11 = t3 - t2;
+      float v[3];
+      for (int a = 0; a < 3; a++) v[a] = h00*p0[a] + h10*m0[a] + h01*p1[a] + h11*m1[a];
+      curShoulder = clampf(v[0], LIM_SHOULDER_MIN, LIM_SHOULDER_MAX);
+      curElbow    = clampf(v[1], LIM_ELBOW_MIN, LIM_ELBOW_MAX);
+      curClaw     = clampf(v[2], LIM_CLAW_MIN, LIM_CLAW_MAX);
+      writeAll();
+      if (t >= 1) break;
+      delay(10);
+    }
+  }
+}
+
+// Triple tap: everything back to 0, smoothly, from wherever it is.
 void doRest() {
-  step(F("8 rest"));
-  moveClaw(CLAW_CLOSED);                    delay(PAUSE_MS);
-  moveArm(curShoulder, REST_ELBOW);         delay(PAUSE_MS);
-  moveArm(REST_SHOULDER, REST_ELBOW);
+  Serial.println(F("zero"));
+  moveTo(0, 0, 0, ARM_SPEED_DPS);
 }
 
 void runTaps(int n) {
-  if (n == 1) doSequence();
-  else { Serial.print(n); Serial.println(F(" taps ignored, use 1 tap")); }
+  if (n == 1) playSequence();
+  else if (n == 3) doRest();
+  else { Serial.print(n); Serial.println(F(" taps ignored (1 = sequence, 3 = zero)")); }
 }
 
 // ---------------- button: debounced tap counter ----------------
@@ -195,7 +232,7 @@ void handleSerial() {
     case 's': moveArm(v, curElbow); break;
     case 'e': moveArm(curShoulder, v); break;
     case 'c': moveClaw(v); break;
-    case 'g': doSequence(); break;
+    case 'g': playSequence(); break;
     case 'r': doRest(); break;
     case 'p': break;
     default: Serial.println(F("? use s/e/c <deg>, p, g, r")); return;
@@ -221,7 +258,7 @@ void setup() {
   buttonIdle = digitalRead(PIN_BUTTON);
   Serial.print(F("button idle = ")); Serial.println(buttonIdle == HIGH ? "HIGH" : "LOW");
   flushButton();
-  Serial.println(F("crab arm ready at rest: 1 tap = grab sequence"));
+  Serial.println(F("crab arm ready: 1 tap = sequence, 3 taps = zero all"));
   printAngles();
 }
 
