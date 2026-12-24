@@ -9,9 +9,17 @@ Older background: `CRAB_WALKING_HANDOFF.md`, `handoff/LEFT_WALK_HUSTLE_HANDOFF.m
 
 1. Get the latest `main`. On a new computer run `Simulator/Setup Crab Studio.cmd` once.
 2. Run `Simulator/Start Crab Studio.cmd` and open http://127.0.0.1:8775 in Chrome or Edge.
-3. If you used Crab Studio before on this computer, your own `Simulator/user-data/crab-config.json` wins over the
-   robot calibration in git. Make its `servo_zero` and `knee_limit` equal to `Simulator/robot-calibration.json`, or
-   the walks reach the robot with the wrong knee angles.
+3. **If you used Crab Studio before on this computer, do this once.** Your old settings win over the new robot
+   calibration, and with the old zeros the knees get wrong angles.
+   1. Close Crab Studio.
+   2. In `Simulator/user-data/`, rename your `crab-config.json` to `crab-config.old.json`.
+   3. Copy `Simulator/crab-config.milan.json` into `Simulator/user-data/` and rename the copy to `crab-config.json`.
+   4. Start Crab Studio again.
+   5. Check: http://127.0.0.1:8775/api/crab/config must show
+      `"servo_zero_typed":{"8":8,"12":-15,"9":-12,"13":10,"10":6,"14":-3,"11":-4,"15":3}`.
+
+   You then have exactly Milan's zeros, knee limit, feet, arm and training settings. On a computer that never ran Crab
+   Studio this is not needed: the zeros load by themselves from `Simulator/robot-calibration.json`.
 4. Connect the robot over Bluetooth. Robot control > Move: right arrow = walk right, left arrow = walk left, the two
    spin buttons = tank turns, square = stop.
 
