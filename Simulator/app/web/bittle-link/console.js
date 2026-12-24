@@ -22,7 +22,7 @@ const POSTURE_GROUPS = [
   ['Claw (servo 0 swings the arm)', [['m 0 -10', 'Claw in'], ['m 0 0', 'Claw home'], ['m 0 20', 'Claw out']]],
   ['Claw elbow (servo 3) and pincer (servo 2)', [['m 3 16', 'Claw up in front (rest)'], ['m 3 112', 'Claw over the shell'], ['m 3 -112', 'Claw down in front'],
     ['m 2 -40', 'Open pincer'], ['m 2 0', 'Close pincer'], ['i 0 0 3 16 2 0', 'Claw rest']]],
-  ['Setup', [['kzero', 'Zero'], ['kcalib', 'Calibrate · all legs straight down']]]];
+  ['Setup', [['kzero', 'Zero'], ['kcalib', 'Calibrate · all legs straight down'], ['kshinv', 'Check pose · shins vertical'], ['kshinvd', 'Check pose · upper legs level']]]];
 const SKILL_GROUPS = [['Claw', [['kpickup', 'Pick up trash']]], ['Dance', [['kdance', 'Dance']]], ['Sandbox', [['#sweep', 'Sweep sandbox']]]];
 // CRAB: no speed dial any more: the two speeds are trained gaits (Gait: Slow / Faster), played as learned.
 export function crabSpeed() { return 1; }
@@ -65,7 +65,7 @@ let datalistCount = 0;
 
 const MARKUP = `
 <div class="console-top"><p data-part="status" class="console-status">Not connected</p><button type="button" data-part="stop" class="danger" disabled>■ Stop</button></div>
-<div class="console-layout"><div class="console-drive" data-section="move"><h4>Gait</h4><div data-part="gaits" class="gait-chips"></div><div data-part="pad" class="console-pad"></div><h4>Claw</h4><div data-part="claw" class="gait-chips claw-switch"></div><p data-part="clawNote" class="note"></p><h4>Knee servos on the robot</h4><div data-part="knees" class="gait-chips knee-switch"></div><p class="note">Flipped knee servos turn the other way. Reversed: every knee angle sent to the robot is negated, so it moves like the simulator. Check: kcalib, then m 12 45 must swing the left front foot under the body.</p><p class="note">Gaits keep running until you press ■ or another command. One walking speed: 1 m in 20 s.</p></div>
+<div class="console-layout"><div class="console-drive" data-section="move"><h4>Gait</h4><div data-part="gaits" class="gait-chips"></div><div data-part="pad" class="console-pad"></div><h4>Claw</h4><div data-part="claw" class="gait-chips claw-switch"></div><p data-part="clawNote" class="note"></p><h4>Arm weight (simulator only)</h4><div data-part="arm" class="gait-chips claw-switch"></div><p data-part="armNote" class="note"></p><h4>Claw arm</h4><div data-part="armCommands" class="gait-chips"></div><p class="note">Same y commands as the robot: the simulator plays them with the moving arm, the robot when connected. Type your own in the console, e.g. ys 40, ye -45, yq 30 (squat depth mm; leaning adds 3), ygl 15 (grab leaning 15 mm left).</p><h4>Knee servos on the robot</h4><div data-part="knees" class="gait-chips knee-switch"></div><p class="note">Flipped knee servos turn the other way. Reversed: every knee angle sent to the robot is negated, so it moves like the simulator. Check: kcalib, then m 12 45 must swing the left front foot under the body.</p><p class="note">Gaits keep running until you press ■ or another command. One walking speed: 1 m in 20 s.</p></div>
 <div class="console-actions"><div data-section="postures"><h4>Postures</h4><div data-part="postures" class="button-groups"></div></div><div data-section="skills"><div class="section-head"><h4>Skills</h4><button type="button" data-part="replaySkill" class="replay" disabled title="Replay the last built-in skill or posture you pressed">▶ Play last skill</button></div><div data-part="skills" class="button-groups"></div></div><div data-section="settings"><h4>Robot settings</h4><div data-part="modules" class="settings-rows"></div><label class="playback-mode" title="Stream: each frame of a saved function is sent as a joint command on its own timing (starts at once). Upload: the whole skill is sent in one K packet, then played by the robot.">Function playback <select data-part="playback"><option value="stream">Stream</option><option value="upload">Upload</option></select></label></div><div data-section="myskills"><div class="section-head"><h4>My skills</h4><button type="button" data-part="replayCustom" class="replay" title="Replay the last custom skill (Petoi T command)">▶ Play last skill</button></div><div data-part="myskills" class="console-grid custom-grid"></div><p data-part="myskillsHint" class="note"></p></div></div></div>
 <details data-part="jointPanel" class="console-joints" open><summary><h4>Joints</h4><span class="note">Move each servo directly (servo degrees, sent as <code>i servo angle</code>).</span></summary>
 <div data-part="joints" class="joint-sliders"></div>
@@ -98,11 +98,36 @@ export function initConsole(root, {link, toast = message => console.warn(message
   let moving = null;     // the gait running from the Move pad, replayed when the speed changes
   // CRAB: claw fitted or not. Switches the simulator model, the learned gaits used here and sent to the robot, and the
   // Arduino crab file (Crab Studio server, /api/crab/config). Training learns the gaits for the current setting.
-  let claw = null, clawLearned = [], kneesReversed = null;
+  let claw = null, clawLearned = [], kneesReversed = null, armModel = null;
   const clawText = () => claw === null ? '' : `${claw ? 'Claw fitted' : 'No claw'}: the simulator, the Move pad and the robot use the ${claw ? 'claw' : 'no-claw'} gaits`
     + (clawLearned.length ? ` (learned: ${clawLearned.length} of 9)` : ' (not trained yet: run train_crab.py)') + '.';
   async function loadClaw() {
-    try { const r = await fetch('/api/crab/config'); if (!r.ok) return; const d = await r.json(); claw = d.claw; clawLearned = d.learned || []; kneesReversed = !!d.knees_reversed; renderStatic(); } catch {}
+    try { const r = await fetch('/api/crab/config'); if (!r.ok) return; const d = await r.json(); claw = d.claw; clawLearned = d.learned || []; kneesReversed = !!d.knees_reversed; armModel = d.arm_model ?? null; renderStatic(); } catch {}
+  }
+  // CRAB 20 Dec: the arm as weight in the simulator only (physics + 3D view, training too). The walks in use, the
+  // results file and the Arduino file do not change (unlike the Claw switch above).
+  const ARM_CHOICES = [['', 'No arm'], ['shoulder22', 'Shoulder servo 22 g'], ['arm77', 'Whole arm 77 g'], ['arm', 'Moving arm (as robot)']];
+  // CRAB 21 Dec: the claw arm on the robot's board (firmware CRAB_ARM, token y). Each button goes to the simulator and,
+  // when connected, to the robot. Grab: claw down, shoulder to 5, the crab squats, grabs, stands up, lifts, drops.
+  const ARM_COMMANDS = [['yg', 'Grab', 'Grab and drop (yg): claw down, shoulder to 5, squat, grab, stand up, lift to 80, drop. Send it standing still.'],
+    ['ygl', 'Grab ← left', 'Grab leaning 20 mm to the crab\'s left = the dog\'s tail end (ygl; ygl 15 = 15 mm)'],
+    ['ygr', 'Grab right →', 'Grab leaning 20 mm to the crab\'s right = the dog\'s head end (ygr; ygr 15 = 15 mm)'],
+    ['ygf', 'Grab further out', 'Grab further out: shoulder 20, claw-side legs squat 40 mm, far legs stay, body tips toward the claw, ~11 mm further out (ygf; yglf / ygrf with a lean; ytf 40 0 20 = claw side, far side, shoulder)'],
+    ['ygb', 'Grab closer in', 'Grab closer in: shoulder 0 during the grab, squat 25 mm, ~5 mm closer in (ygb; yglb / ygrb with a lean; ytb 25 0 sets squat + shoulder)'],
+    ['yl', 'Lean ←', 'Lean 20 mm to the crab\'s left and stay (yl). Send Middle before walking.'], ['ym', 'Middle', 'Lean back to the middle (ym)'],
+    ['yr', 'Lean →', 'Lean 20 mm to the crab\'s right and stay (yr). Send Middle before walking.'],
+    ['yz', 'Rest', 'Back to rest (yz): shoulder 8 up, elbow 0, claw 0'], ['ys 80', 'Arm up', 'Shoulder to 80 (ys 80)'],
+    ['ye -95', 'Claw down', 'Elbow to -95: claw points straight down (ye -95)'], ['yc 80', 'Open', 'Claw open (yc 80)'], ['yc 0', 'Close', 'Claw closed (yc 0)'],
+    ['yx', 'Stop arm', 'Stop the arm where it is (yx)']];
+  async function setArm(value) {
+    try {
+      const r = await fetch('/api/crab/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({arm_model: value})});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || d.error || 'Could not switch the arm weight');
+      armModel = d.arm_model; renderStatic();
+      window.dispatchEvent(new CustomEvent('crab-claw', {detail: d}));
+      toast(`Simulator: ${(d.arm_models || {})[armModel] || armModel}. The walks in use did not change.`);
+    } catch (error) { toast(error.message, true); }
   }
   async function setKnees(value) {
     try {
@@ -166,6 +191,15 @@ export function initConsole(root, {link, toast = message => console.warn(message
       return b;
     }));
     part('clawNote').textContent = clawText();
+    if (part('arm')) {
+      part('arm').replaceChildren(...ARM_CHOICES.map(([value, label]) => {
+        const b = button(label, 'Simulator and 3D view only: the arm as weight, taped in its rest pose. The walks in use stay the same.', () => { if (armModel !== value) setArm(value); });
+        b.classList.toggle('selected', armModel === value);
+        return b;
+      }));
+      part('armNote').textContent = claw ? 'Only with Claw: Not fitted.' : 'Physics, 3D view and training use this weight; the walks in use and what is sent to the robot do not change.';
+      if (part('armCommands')) part('armCommands').replaceChildren(...ARM_COMMANDS.map(([code, label, title]) => button(label, title, () => press(code, label, 'Claw arm'))));
+    }
     part('knees').replaceChildren(...[[false, 'Normal'], [true, 'Reversed (flipped servos)']].map(([value, label]) => {
       const b = button(label, value ? 'Knee angles negated on the way to the robot' : 'Knee angles sent as they are', () => { if (kneesReversed !== value) setKnees(value); });
       b.classList.toggle('selected', kneesReversed === value);

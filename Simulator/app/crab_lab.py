@@ -12,6 +12,7 @@ Used by the code panel script train_crab.py; the Studio server uses it to load t
 import json
 import math
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -86,6 +87,40 @@ TRAINING_DEFAULT = {
                            # (0 = completely still: only the legs move)
     'tilt_mm': 0.,         # straight walk: how far the body may lean away from each stepping leg (that corner up to
                            # this many mm higher; 0 = stays level)
+    'learn_lean': False,   # straight walk: the trainer learns how far the body leans away from each stepping leg
+                           # (up to tilt_mm). False: the lean stays what the starting walk had
+    'trail_cap_cm': 2.,    # straight walk: the trailing feet stand at most this much further out (cm; 'trail'). With
+                           # trail_vertical the foot-under-the-knee point can be further out than 2 cm: raise it
+    'trail_drag_weight': 0.,  # straight walk: extra cost when a TRAILING foot moves on with its point still in the sand:
+                              # this x 1000 per cm above 0.5 cm, per trailing leg (0 = off)
+    'trail_step_up': 0.,   # 'kick' swing, trailing legs only: share of the swing going straight up (and the same down)
+                           # before the leg moves in or out (0 = the same as step_up; .1-.45)
+    'all_drag_weight': 0.,  # straight walk: extra cost when ANY foot moves on with its point still in the sand: this x
+                            # 1000 per cm above 0.5 cm, per leg (0 = off)
+    'trail_joint_swing': False,  # straight walk, trailing legs (Milan 18 Dec): the swing is planned in joint angles in
+                                 # this order: shoulder lifts the leg (knee still), then the knee swings the lower leg
+                                 # to its landing angle, then the shoulder puts it down; every part at servo speed, so
+                                 # the speed limit never starts the knee early while the foot is still in the sand
+    'trail_servo_deg': 0., # trail_joint_swing: plan the trailing legs for servos this slow (deg per frame; 0 = the
+                           # servo limit). Milan 18 Dec: under load the real servos are slower, so the phases overlapped
+    'trail_hold': 0,       # trail_joint_swing: frames each phase waits for the last to finish (push-off done -> hold ->
+                           # shoulder up -> hold -> knee in -> hold -> shoulder down)
+    'trail_pushoff_deg': 0.,  # trail_servo_deg/trail_hold: the trailing knee opens at most this far from its landing
+                              # angle in the push-off (0 = no limit): less push, and less to swing back in the air
+    'gait_v2': False,      # crab walk v2 (app/crab_v2.py) for gaits that carry v2_ numbers: joint angles, no limiter
+    'no_prelift_press': False,  # hold: the leg about to lift is never made longer before it lifts (video 18 Dec)
+    'trail_knee_push': 0., # trail_joint_swing: push-off with the knee only (shoulder still) just before the lift: the
+                           # lower leg opens outward this many degrees, then the swing begins
+    'trail_extra_air': 0,  # trail_joint_swing: trailing legs lift this many frames earlier and land this many later
+                           # (taken from the pauses with all four feet down): more time to lift high
+    'trail_lift_deg': 0.,  # trail_joint_swing: the trailing shoulder lifts at least this far if the time allows
+    'lead_joint_swing': False,  # straight walk, leading legs: the same joint-by-joint swing at servo speed (shoulder
+                                # up with the knee still, knee to its landing angle, shoulder down), no kick
+    'loose_only': False,   # train on flat loose dry sand only (no extra weight); checked on uneven loose sand and hard
+    'lean_shorten': False, # one-leg-at-a-time walks: lean by shortening the legs away from the stepping leg only (the
+                           # stepping leg itself is never pushed longer into the sand just before it lifts)
+    'min_clear_cm': 0.,    # straight walk: hard rule, every foot's point comes at least this far out of the sand on
+                           # every step and every floor; each cm short, on each leg, costs 2000 points (0 = off)
     'steady': 1.,          # weight of a steady body: as little wobble (rocking) as possible (0 = ignore)
     'min_cm_s': 3.,        # crab walk right / left: at least this fast; otherwise as slow and steady as it gets
     'uneven_cm': 2.,       # the uneven sand: bumps and hollows up to +- this (cm)
@@ -106,8 +141,14 @@ TRAINING_DEFAULT = {
     'min_kick_cm': 0.,     # 'kick' swing: the lower leg swings out at least this far (cm)
     'kick_trailing': False,  # 'kick' swing: the trailing legs kick too (inward, toward the body; leading legs kick out)
     'trail_lift': 1.,      # 'kick' swing: the trailing legs lift this many times higher than the leading legs
+    'trail_vertical': False,  # straight walks: the trailing legs land with the lower leg straight down (foot right under
+                              # the knee), then push outward; the trainer can't move that landing point
+    'max_duty': .90,       # one-leg-at-a-time walks: share of the time each foot is on the ground, at most (less = more
+                           # time in the air for each step, so the servos can lift the foot higher)
+    'min_frames': 0,       # one-leg-at-a-time walks: the step cycle is at least this many frames (0 = free)
     'hind_weight': 1.,     # straight walks: how much the dog's hind legs' lift counts (1 = like the others)
     'trail_weight': 1.,    # straight walks: how much the trailing legs' lift counts (1 = like the others; 3 = three times)
+    'yaw_weight': 1.,      # 20 Dec: how much walking off straight (turning, sideways drift) counts (1 = as before)
     'balance_weight': 1.,  # how much the balance penalty counts (1 = as before; 4 = four times): body well inside the
                            # three standing feet comes first
     'mass_shift_g': 0.,    # grams added to one corner of the robot while training (0 = off): front-left on the first floor,
@@ -198,8 +239,27 @@ def feet():
     return name if name in terrain.FEET else 'bittle'
 
 
+ARM_MODELS = {'': 'no arm (Bittle head servo 10 g)', 'shoulder22': 'shoulder servo + mount 22 g',
+              'arm77': 'whole arm as weight, 77 g (taped in rest pose)', 'arm77long': 'whole arm as weight, 77 g, long V3 plates',
+              'arm77longA': 'whole arm as weight, 77 g, as mounted: long plate A + cranked B',
+              'arm': 'claw arm 77 g, moving like the robot (y commands, grab with squat)'}
+
+
+def arm_model():
+    """Milan 20 Dec: the arm as weight in the SIMULATOR only (Robot control → Move → Arm weight; user-data/crab-config.json
+    'arm_model'). Only changes the physics model and the 3D view: the walks in use, the results file and the Arduino file
+    stay as they are. The environment variable CRAB_ARM overrides it (for comparisons)."""
+    import os
+    value = os.environ.get('CRAB_ARM', _config().get('arm_model', ''))
+    return value if value in ARM_MODELS else ''
+
+
 def model_path(claw, preview=False):
     kind = 'claw' if claw else 'noclaw'
+    if not claw and arm_model() and feet() != 'bittle':   # the no-claw model with the arm's weight (new files, 20 Dec)
+        path = MODELS / (('crab_preview_' if preview else 'bittle_') + f'noclaw_{arm_model()}_feet{feet()[1:]}.urdf')
+        if path.is_file():
+            return path
     if feet() != 'bittle':                                # the model with the sand feet (their own collision shape;
         path = MODELS / (('crab_preview_' if preview else 'bittle_') + f'{kind}_feet{feet()[1:]}.urdf')
         if path.is_file():                               # the preview crabs: lighter meshes, the same legs)
@@ -270,7 +330,7 @@ SHOULDER_LIMIT = {True: (-200, 80), False: (-80, 200)}
 # How far the knee may fold (degrees from a straight leg). Petoi's firmware: 80. The crab firmware (OpenCatEsp32 with
 # #define CRAB) allows 100: set "knee_limit": 100 in user-data/crab-config.json once the robot runs it, else 80.
 KNEE_BEND = float(_config().get('knee_limit', 80))
-FIRMWARE_KNEE = (-KNEE_BEND, 125)  # knee range in the sent numbers (-KNEE_BEND = the firmware's limit; 125 = one byte)
+FIRMWARE_KNEE = (-KNEE_BEND, max(125., KNEE_BEND))  # knee range in the sent numbers (-KNEE_BEND = the firmware's limit; past 125 the skill is stored at angle ratio 2)
 
 
 def knee_range():
@@ -301,6 +361,64 @@ def servo_zero():
         except (TypeError, ValueError):
             continue
     return out
+
+
+# Milan 20 Dec: the front lower legs (knees 12, 13) were remounted 3 teeth. Studio's zero corrects that (servo_zero
+# 12 -47, 13 44), but whatever the robot plays on its own (power-on stance, Petoi app, random behaviours) does not
+# know it: there the front legs stand ~40 degrees too bent. robot_zero_move() moves that remount into the robot's own
+# calibration (c12 / c13, saved with s) and sets Studio's zero for those knees back to the measured pre-remount value
+# (robot-calibration.json), so every angle ends at the same place and nothing is corrected twice.
+ROBOT_ZERO_MOVE_SERVOS = (12, 13)
+
+
+def _servo_zero_of(typed, servo):
+    return SERVO_SIGN[servo] * float(typed)
+
+
+def robot_zero_move_plan():
+    """What moving the knee remount into the robot's calibration does: per servo the degrees added on the robot
+    (c<servo> 1000+add) and Studio's zero before / after (as typed in the Joints panel). done: already moved."""
+    cfg = _config()
+    moved = cfg.get('robot_zero_moved')
+    try:
+        base = json.loads(ROBOT_CALIBRATION.read_text(encoding='utf-8')).get('servo_zero', {})
+    except (OSError, ValueError):
+        base = {}
+    typed_now = dict(cfg.get('servo_zero') or {})
+    knee_sign = -1 if knees_reversed() else 1
+    plan = []
+    for s in ROBOT_ZERO_MOVE_SERVOS:
+        now, after = float(typed_now.get(str(s), 0)), float(base.get(str(s), 0))
+        # the robot gets knee_sign * (true + zero): keep that sum, move the difference into the robot's calibration
+        add = round(knee_sign * (_servo_zero_of(now, s) - _servo_zero_of(after, s)))
+        plan.append({'servo': s, 'add': add, 'typed_now': now, 'typed_after': after})
+    return {'done': bool(moved), 'moved': moved, 'plan': plan,
+            'enabled': bool(cfg.get('servo_zero_enabled', True))}
+
+
+def robot_zero_move_commit(plan):
+    """After the robot saved the calibration: Studio's zero for those knees goes to the pre-remount value."""
+    cfg = _config()
+    if cfg.get('robot_zero_moved'):
+        raise ValueError('The knee zero was already moved into the robot.')
+    zero = dict(cfg.get('servo_zero') or {})
+    for p in plan:
+        zero[str(p['servo'])] = p['typed_after']
+    _save_config(servo_zero=zero, robot_zero_moved={'at': time.strftime('%Y-%m-%d %H:%M'), 'plan': plan})
+    return robot_zero_move_plan()
+
+
+def robot_zero_move_undo():
+    """After the robot took the calibration off again: Studio's zero for those knees goes back."""
+    cfg = _config()
+    moved = cfg.get('robot_zero_moved')
+    if not moved:
+        raise ValueError('The knee zero is not in the robot.')
+    zero = dict(cfg.get('servo_zero') or {})
+    for p in moved['plan']:
+        zero[str(p['servo'])] = p['typed_now']
+    _save_config(servo_zero=zero, robot_zero_moved=None)
+    return robot_zero_move_plan()
 
 
 def leg_limits(leg):
@@ -345,7 +463,12 @@ PARAMS = [
     ('trail', 0., .020),       # m: the trailing legs (the side the crab walks away from) stand this much further out
                                # along the walk, so they do not end their push folded under the body (no knee left to
                                # lift with). Straight walks only.
-]
+] + [  # 20 Dec, free training only (training setting 'free'; 0 = as before): every leg its own stance and lift
+    (f'{what}_{leg}', lo, hi) for what, lo, hi in (('reach', -.012, .012),   # m: this foot further out (+) / in
+                                                   ('height', -.010, .010),  # m: this leg longer (+) / shorter
+                                                   ('lift', 0., .015))       # m: this foot lifts this much higher
+    for leg in ('lf', 'rf', 'rb', 'lb')]
+PER_LEG = [n for n, _, _ in PARAMS if n.split('_')[0] in ('reach', 'height', 'lift') and '_' in n]
 SCALES = ['scale_lf', 'scale_rf', 'scale_rb', 'scale_lb']
 NAMES = [n for n, _, _ in PARAMS]
 LOW = np.array([lo for _, lo, _ in PARAMS], float)
@@ -372,7 +495,7 @@ ORDER = ['wkF', 'bk', 'wkL', 'wkR', 'bkL', 'bkR', 'vtL', 'vtR']
 BASE = {'height': .095, 'reach': .026, 'stride': .036, 'lift': .014, 'frames': 24, 'duty': .5,
         'phase_rf': .5, 'phase_rb': 0., 'phase_lb': .5, 'pitch': 0., 'roll': 0.,
         'scale_lf': 1., 'scale_rf': 1., 'scale_rb': 1., 'scale_lb': 1., 'lead': .05, 'lean': .007, 'shift': .008,
-        'trim': 0., 'trail': 0., 'tuck': .4, 'kick': .010}
+        'trim': 0., 'trail': 0., 'tuck': .4, 'kick': .010, **{n: 0. for n in PER_LEG}}
 
 
 def sides(left, right):
@@ -399,16 +522,22 @@ def _apply_training():
     PARAMS[NAMES.index('lift')] = ('lift', lift, max(.020, lift + .015))
     if TRAIN['pattern'] in ('wave', 'pairs'):         # one leg in the air at a time (walks); spins trot (task_pattern)
         low = max(.78 if TRAIN['pattern'] == 'pairs' else .75, min(.88, TRAIN.get('min_duty', .75)))
-        PARAMS[NAMES.index('duty')] = ('duty', low, .90)
+        PARAMS[NAMES.index('duty')] = ('duty', low, max(low + .005, min(.90, TRAIN.get('max_duty', .90))))
         if TRAIN['pattern'] == 'wave' and overlap():      # steps overlap: the duty follows from the overlap
             PARAMS[NAMES.index('duty')] = ('duty', wave_duty(), wave_duty() + .005)
             PARAMS[NAMES.index('frames')] = ('frames', 56, 62)   # and the cycle stays slow (smooth, not hurried)
         else:
-            PARAMS[NAMES.index('frames')] = ('frames', 16, 62)  # all four feet down between steps: 1 - 4 x (1 - duty)  # three feet down at least 3/4 of the time
+            PARAMS[NAMES.index('frames')] = ('frames', max(16, min(62, int(TRAIN.get('min_frames', 0) or 16))), 62)  # all four feet down between steps: 1 - 4 x (1 - duty)  # three feet down at least 3/4 of the time
     else:
         PARAMS[NAMES.index('duty')] = ('duty', .45, .78)
+    if TRAIN.get('free'):                             # free training: timing learned, three feet down is scored
+        PARAMS[NAMES.index('duty')] = ('duty', .70, .90)
+        PARAMS[NAMES.index('frames')] = ('frames', 24, 62)
     lean = max(0., min(.016, TRAIN.get('lean_cm', 1.) / 100))
-    PARAMS[NAMES.index('lean')] = ('lean', lean, lean + .006)
+    top = lean + .006
+    if TRAIN.get('learn_lean'):                       # learned lean: up to tilt_mm (straight walks clip it there too)
+        top = max(top, min(.016, TRAIN.get('tilt_mm', 0.) / 1000))
+    PARAMS[NAMES.index('lean')] = ('lean', lean, top)
     stride = max(.012, min(.040, TRAIN.get('min_stride_cm', 0.) / 100))
     PARAMS[NAMES.index('stride')] = ('stride', stride, .052)
     reach = max(.012, min(.040, TRAIN.get('min_reach_cm', 0.) / 100))
@@ -419,6 +548,7 @@ def _apply_training():
     PARAMS[NAMES.index('kick')] = ('kick', kick, .025)
     glide = max(0., min(.022, TRAIN.get('glide_mm', 0.) / 1000))
     PARAMS[NAMES.index('shift')] = ('shift', 0., glide)
+    PARAMS[NAMES.index('trail')] = ('trail', 0., max(.005, min(.060, TRAIN.get('trail_cap_cm', 2.) / 100)))
     LOW = np.array([lo for _, lo, _ in PARAMS], float)
     HIGH = np.array([hi for _, _, hi in PARAMS], float)
     for task in ('wkF', 'bk'):
@@ -475,7 +605,28 @@ def _make_conditions():
     global CONDITIONS, N_TRAIN
     heavy, light = (1.3, .7) if CLAW else (1., 1.)
     N_TRAIN = 2
-    if TRAIN.get('robust'):
+    if TRAIN.get('free'):
+        # Milan 20 Dec, free training with the arm: the walks that win in the simulator lose on the robot, so every try
+        # is scored on the WORST of a few robots that are a bit off from the model (arm heavier / further out, softer
+        # sand, slower servos). arm_scale: the arm's weight as the robot feels it (calibrated against the robot)
+        a = TRAIN.get('arm_scale', 1.)
+        bumps = TRAIN.get('check_uneven_cm', 1.)
+        CONDITIONS = [
+            {'name': f'loose dry sand, arm x{a:g}', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0, 'arm_scale': a},
+            {'name': f'loose dry sand, arm x{1.3 * a:.2f} (heavier / further out)', 'floor': 'sand', 'friction': .8,
+             'claw_mass': 1.0, 'arm_scale': 1.3 * a},
+            {'name': f'very loose sand (soft spot), arm x{a:g}', 'floor': 'sand-soft', 'friction': .8, 'claw_mass': 1.0,
+             'arm_scale': a},
+            {'name': f'loose dry sand, servos 80 % speed, arm x{a:g}', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0,
+             'arm_scale': a, 'servo_scale': .8},
+            # checked afterwards; trained on: the first free_robots (3, or 4 = slow servos too)
+            {'name': f'loose dry sand, arm x{.85 * a:.2f} (lighter)', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0,
+             'arm_scale': .85 * a},
+            {'name': f'uneven loose dry sand (+-{bumps:g} cm)', 'floor': 'sand-uneven', 'seed': 1, 'uneven': bumps / 100,
+             'friction': .8, 'claw_mass': 1.0, 'arm_scale': a},
+            {'name': 'hard floor', 'floor': 'hard', 'friction': .8, 'claw_mass': light, 'arm_scale': a}]
+        N_TRAIN = int(TRAIN.get('free_robots', 3))
+    elif TRAIN.get('robust'):
         # the real sand differs from spot to spot: every gait is tried on six kinds, the worst one counts
         bumps = max(.5, TRAIN.get('check_uneven_cm', 1.)) / 100
         CONDITIONS = [
@@ -498,6 +649,16 @@ def _make_conditions():
             {'name': 'uneven packed dry sand', 'floor': 'sand-uneven-firm', 'seed': 2, 'friction': .8, 'claw_mass': heavy},
             {'name': 'hard floor', 'floor': 'hard', 'friction': .8, 'claw_mass': light},
             {'name': 'flat loose dry sand', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0}]
+    elif TRAIN.get('loose_only'):
+        # Milan 18 Dec: the crab walks on loose dry sand only: it trains there (no imaginary extra weight) and is
+        # checked afterwards on uneven loose sand and, for comparison, a hard floor
+        bumps = TRAIN.get('check_uneven_cm', 1.)
+        CONDITIONS = [
+            {'name': 'flat loose dry sand', 'floor': 'sand', 'friction': .8, 'claw_mass': 1.0},
+            {'name': f'uneven loose dry sand (+-{bumps:g} cm)', 'floor': 'sand-uneven', 'seed': 1, 'uneven': bumps / 100,
+             'friction': .8, 'claw_mass': 1.0},
+            {'name': 'hard floor', 'floor': 'hard', 'friction': .8, 'claw_mass': light}]
+        N_TRAIN = 1
     elif TRAIN.get('mass_shift_g', 0.) > 0:
         bumps = TRAIN.get('check_uneven_cm', 1.)
         g = float(TRAIN['mass_shift_g'])
@@ -569,10 +730,12 @@ def stance_row(g):
     return row
 
 
-def step_times():
+def step_times(trailing=False):
     """'step' / 'reach' swing: (a, a1) = share of the swing going up (and down), and the share before the foot starts
-    forward (and after it stops): a1 < a when the parts overlap (training setting blend)."""
-    a = max(.1, min(.45, TRAIN.get('step_up', .3)))
+    forward (and after it stops): a1 < a when the parts overlap (training setting blend). trailing: the trailing legs'
+    own share (training setting trail_step_up), if set."""
+    up = TRAIN.get('trail_step_up', 0.) if trailing else 0.
+    a = max(.1, min(.45, up or TRAIN.get('step_up', .3)))
     return a, a * (1 - max(0., min(.6, TRAIN.get('blend', 0.))))
 
 
@@ -580,7 +743,7 @@ KICK_LATE = 1.94  # 'kick' swing: the foot is furthest out at 70 % of the time i
 TUCK_UP = .015   # m: 'reach' swing, how much higher a fully tucked foot is carried (the folded leg is shorter)
 
 
-def swing(u, lift, shape=None, back=0.):
+def swing(u, lift, shape=None, back=0., trailing=False):
     """Foot path in the air, u 0..1 -> (forward 0..1 of the step, height). 'high' (training setting SWING): the foot
     first goes almost straight up, is carried forward high and flat, and is put down almost straight (it lifts out of
     sand instead of dragging through it, and lands without scooping). 'arc': a plain half-sine arc."""
@@ -591,7 +754,7 @@ def swing(u, lift, shape=None, back=0.):
         # down (it keeps moving back under the gliding body at the standing speed). 'box' holds the foot still under
         # the body instead, so the gliding body carried the foot sideways through the sand while it was coming up, and
         # it landed moving. back = how far the foot moves back (share of the step) in each of those two phases.
-        a, a1 = step_times()
+        a, a1 = step_times(trailing)
         z = lift * (_smooth(u / a) if u < a else _smooth((1 - u) / a) if u > 1 - a else 1.)
         if u < a1:
             return -back * u / a1, z
@@ -677,6 +840,8 @@ def _away_from(leg, lean, shift):
         side = 1. if LEFT[other] == LEFT[leg] else -1.
         end = 1. if FRONT[other] == FRONT[leg] else -1.
         z[other] = lean * (side + .6 * end) / 1.6
+        if TRAIN.get('lean_shorten'):                    # only shorter legs on the far side, none pushed longer
+            z[other] = min(0., z[other])
     return z, shift * (1. if FRONT[leg] else -1.)
 
 
@@ -693,10 +858,21 @@ def _hold_weight(g, t, offsets, lean, shift):
     events = {leg: (offsets[leg] + g['duty'] - pre) % 1. for leg in LEGS}
     since = sorted(LEGS, key=lambda leg: (t - events[leg]) % 1.)
     now, before = since[0], since[1]                     # the last leg the weight moved off, and the one before it
-    b = _smooth(((t - events[now]) % 1.) / pre)
+    d = (t - events[now]) % 1.
+    b = _smooth(d / pre)
     z0, y0 = _away_from(before, lean, shift)
     z1, y1 = _away_from(now, lean, shift)
-    return {leg: z0[leg] + b * (z1[leg] - z0[leg]) for leg in LEGS}, y0 + b * (y1 - y0)
+    z = {leg: z0[leg] + b * (z1[leg] - z0[leg]) for leg in LEGS}
+    if TRAIN.get('no_prelift_press'):
+        # Milan 18 Dec (video): the leg about to lift was the diagonal of the leg before, so it stood shortened; moving
+        # the weight off it made it longer again just before it lifted: on the robot it pressed its foot ~7 mm into the
+        # sand and dragged it in. Now it lifts from where it stands and only reaches its own height by the landing
+        swing = 1 - g['duty']
+        if d < pre:
+            z[now] = min(z0[now], z[now])
+        elif d < pre + swing:
+            z[now] = min(z[now], z0[now] + (z1[now] - z0[now]) * (d - pre) / swing)
+    return z, y0 + b * (y1 - y0)
 
 
 def _pair_glide(g, t, offsets):
@@ -718,6 +894,16 @@ def _pair_glide(g, t, offsets):
     return a + (b - a) * _smooth(back / (back + ahead))
 
 
+def _leg_params(g, leg):
+    """20 Dec free training: the gait as one leg sees it, with that leg's own reach, height and lift added (all 0 in
+    every other gait, which then comes out exactly as before)."""
+    k = leg.lower()
+    dr, dh, dl = g.get('reach_' + k, 0.), g.get('height_' + k, 0.), g.get('lift_' + k, 0.)
+    if not (dr or dh or dl):
+        return g
+    return dict(g, reach=g['reach'] + dr, height=g['height'] + dh, lift=g['lift'] + dl)
+
+
 MIRROR = {0: 3, 1: 2, 2: 1, 3: 0}   # LF <-> LB, RF <-> RB: the leg in the mirror image (front and back swap)
 
 
@@ -728,10 +914,12 @@ def _foot_points(g, direction):
     n = int(round(g['frames']))
     offsets = {'LF': 0., 'RF': g['phase_rf'], 'RB': g['phase_rb'], 'LB': g['phase_lb']}
     out = []
+    g0 = g
     for f in range(n):
-        lean_z, lean_y = _lean(g, f / n, offsets)
+        lean_z, lean_y = _lean(g0, f / n, offsets)
         row = []
         for leg in LEGS:
+            g = _leg_params(g0, leg)                             # free training: this leg's own stance and lift
             step = direction * g['stride'] * g['scale_' + leg.lower()]
             y0 = (g['reach'] if FRONT[leg] else -g['reach']) + lean_y
             if FRONT[leg] != (direction > 0):                    # trailing leg: further out, away from the walk
@@ -755,10 +943,11 @@ def _foot_points(g, direction):
                 row.append((pt, pt))
             elif TRAIN.get('swing') == 'kick':                    # lift, lower leg swings out, plant
                 u = (ph - g['duty']) / (1 - g['duty'])
-                _, a1 = step_times()
+                trailing = FRONT[leg] != (step > 0)
+                _, a1 = step_times(trailing)
                 back = a1 * (1 - g['duty']) / g['duty']
-                lift = g['lift'] * (TRAIN.get('trail_lift', 1.) if FRONT[leg] != (step > 0) else 1.)
-                fy, fz = swing(u, lift, 'step', back=back)       # straight up and down, the foot still over the sand
+                lift = g['lift'] * (TRAIN.get('trail_lift', 1.) if trailing else 1.)
+                fy, fz = swing(u, lift, 'step', back=back, trailing=trailing)   # straight up and down, the foot still over the sand
                 y = y0 + step * (-.5 + fy)
                 kick_leg = TRAIN.get('kick_trailing') or FRONT[leg] == (step > 0)   # leading legs (trailing: setting)
                 if kick_leg and a1 < u < 1 - a1:                 # in the air: the foot swings out, away from the body
@@ -784,6 +973,10 @@ def gait_rows(g, direction, mirror=False, limit=True):
     mirror: the exact mirror image of the gait walking the other way (crab walk left = crab walk right in a mirror):
     every leg does what its mirror leg (front <-> back) does walking the other way. Only the body trim stays as it is
     (it balances the robot itself). The knees then stay within +-80 degrees so that both directions fit the limits."""
+    if TRAIN.get('gait_v2') and 'v2_trail_air' in g and not mirror:   # crab walk v2 (app/crab_v2.py): planned in
+        import crab_v2                                   # joint angles, no speed limiter (every step fits by design)
+        rows, clamps, _ = crab_v2.gait_rows(sys.modules[__name__], g, direction)
+        return rows, clamps
     plan = _foot_points(g, -direction if mirror else direction)
     if mirror:
         plan = [[tuple((-y, z) for y, z in row[MIRROR[i]]) for i in range(4)] for row in plan]
@@ -810,7 +1003,109 @@ def gait_rows(g, direction, mirror=False, limit=True):
             clamps += (abs(sc - s) > .5) + (abs(kc - k) > .5)
             row[i], row[4 + i] = round(sc), round(kc)
         rows.append(row)
+    if (TRAIN.get('trail_joint_swing') or TRAIN.get('lead_joint_swing')) and not mirror and g.get('duty', 0.) >= .64:
+        rows = _trail_joint_swing(rows, g, direction)
     return (limit_servo_speed(rows) if limit else rows), clamps
+
+
+def _trail_joint_swing(rows, g, direction):
+    """Trailing legs, in the air: joint by joint, at servo speed (training setting trail_joint_swing). From the last
+    stance frame (s0, k0) to the first stance frame after landing (s1, k1): 1. the shoulder lifts the leg, knee held
+    at k0; 2. only then the knee turns to k1 (the lower leg to its landing angle); 3. the shoulder puts the leg down to
+    s1. The lift is as high as the time in the air allows (no further than the planned swing went)."""
+    rows = [list(r) for r in rows]
+    n = len(rows)
+    step = max(1, int(SERVO_LIMIT * FRAME_S))
+    offsets = {'LF': 0., 'RF': g['phase_rf'], 'RB': g['phase_rb'], 'LB': g['phase_lb']}
+    for i, leg in enumerate(LEGS):
+        leading = FRONT[leg] == (direction > 0)
+        if not TRAIN.get('lead_joint_swing' if leading else 'trail_joint_swing'):
+            continue
+        air = [f for f in range(n) if ((f / n - offsets[leg]) % 1.) >= g['duty']]
+        if len(air) < 3:
+            continue
+        first = next(f for f in air if (f - 1) % n not in air)     # first frame in the air (the swing may wrap)
+        extra = 0 if leading else int(TRAIN.get('trail_extra_air', 0))
+        if extra:                                        # trailing legs longer in the air: lift earlier, land later
+            first = (first - extra) % n                  # (out of the pauses with all four feet down)
+        frames = [(first + k) % n for k in range(len(air) + 2 * extra)]
+        before, after = rows[(first - 1) % n], rows[(frames[-1] + 1) % n]
+        s0, k0, s1, k1 = before[i], before[4 + i], after[i], after[4 + i]
+        (lo, hi), _ = leg_limits(leg)
+        need = lambda a: (math.ceil(a / step) + math.ceil(abs(k1 - k0) / step)
+                          + math.ceil(abs(s0 + sign * a - s1) / step))
+        if leading:
+            # the shoulder turns the leg outward (that lifts the foot), past the landing angle, so that the last part
+            # is a real put-down; as high as the time in the air allows (at most 40 degrees)
+            sign = -1 if FRONT[leg] else 1
+            lift = 40
+            while lift > 0 and (need(lift) > len(frames) or not lo <= s0 + sign * lift <= hi
+                                or sign * (s0 + sign * lift - s1) < step):
+                lift -= 1
+            if lift <= 0:
+                continue
+        elif TRAIN.get('trail_servo_deg') or TRAIN.get('trail_hold'):
+            # slow servos: every phase planned at trail_servo_deg per frame, with trail_hold frames between phases. The
+            # push-off ends hold frames before the lift (the leg then stands still), and goes no faster than that
+            slow = float(TRAIN.get('trail_servo_deg') or step)
+            hold = int(TRAIN.get('trail_hold', 0))
+            end = (first - 1 - hold) % n                 # the push-off's last frame
+            cap = float(TRAIN.get('trail_pushoff_deg', 0.))
+            if cap > 0:                                  # smaller push-off: the knee opens at most cap degrees away
+                for b in range(16):                      # from its landing angle at the end of the step on the ground
+                    f = (end - b) % n
+                    rows[f][4 + i] = min(k1 + cap, max(k1 - cap, rows[f][4 + i]))
+            s0, k0 = rows[end][i], rows[end][4 + i]
+            for h in range(hold):                        # stand still until the lift
+                rows[(first - 1 - h) % n][i], rows[(first - 1 - h) % n][4 + i] = s0, k0
+            for b in range(1, 16):                       # the push-off no faster than the slow servos
+                f, f1 = (end - b) % n, (end - b + 1) % n
+                for j in (i, 4 + i):
+                    if abs(rows[f][j] - rows[f1][j]) > slow:
+                        rows[f][j] = rows[f1][j] + math.copysign(slow, rows[f][j] - rows[f1][j])
+            peak = max((rows[f][i] for f in frames), key=lambda s: abs(s - s0))
+            sign = 1 if peak > s0 else -1
+            sl = lambda d: math.ceil(round(abs(d) / slow, 6))
+            need_s = lambda a: sl(a) + sl(k1 - k0) + sl(s0 + sign * a - s1) + 2 * hold
+            lift = int(abs(peak - s0)) + 6
+            while lift > 0 and (need_s(lift) > len(frames) or not lo <= s0 + sign * lift <= hi):
+                lift -= 1
+            top = s0 + sign * lift
+            n_up, n_knee = sl(lift), sl(k1 - k0)
+            n_down = len(frames) - n_up - n_knee - 2 * hold
+            def ramp(a, b, m):
+                return [round(a + (b - a) * (k + 1) / m) for k in range(m)] if m > 0 else []
+            path = ([(s, k0) for s in ramp(s0, top, n_up)] + [(top, k0)] * hold
+                    + [(top, k) for k in ramp(k0, k1, n_knee)] + [(top, k1)] * hold
+                    + [(s, k1) for s in ramp(top, s1, n_down)])
+            for f, (s, k) in zip(frames, path):
+                rows[f][i], rows[f][4 + i] = s, k
+            continue
+        else:
+            push = float(TRAIN.get('trail_knee_push', 0.))
+            if push > 0:                                 # push-off: only the knee opens, the lower leg outward
+                dy_dk = -math.cos(math.radians(k0 + s0 - 90 - KNEE_SHIFT))   # foot y per knee degree (sign)
+                dk = (1 if FRONT[leg] else -1) * (1 if dy_dk > 0 else -1)
+                m = max(1, math.ceil(push / step))
+                for q in range(m):
+                    f = (first - m + q) % n
+                    rows[f][4 + i] = round(rows[f][4 + i] + dk * push * (q + 1) / m)
+                s0, k0 = rows[(first - 1) % n][i], rows[(first - 1) % n][4 + i]
+            peak = max((rows[f][i] for f in frames), key=lambda s: abs(s - s0))   # how far the planned swing lifted
+            sign = 1 if peak > s0 else -1
+            lift = max(int(abs(peak - s0)), int(TRAIN.get('trail_lift_deg', 0)))   # or as high as this
+            while lift > 0 and (need(lift) > len(frames) or not lo <= s0 + sign * lift <= hi):
+                lift -= 1
+        top = s0 + sign * lift
+        n_up, n_knee = math.ceil(lift / step), math.ceil(abs(k1 - k0) / step)
+        n_down = len(frames) - n_up - n_knee             # any spare time goes to putting the foot down gently
+        def ramp(a, b, m):
+            return [round(a + (b - a) * (k + 1) / m) for k in range(m)] if m > 0 else []
+        path = ([(s, k0) for s in ramp(s0, top, n_up)] + [(top, k) for k in ramp(k0, k1, n_knee)]
+                + [(s, k1) for s in ramp(top, s1, n_down)])
+        for f, (s, k) in zip(frames, path):
+            rows[f][i], rows[f][4 + i] = s, k
+    return rows
 
 
 def task_rows(task, g, limit=True):
@@ -856,7 +1151,7 @@ def params_of(task, x=None):
     g = dict(BASE, **SEEDS[task])
     if x is not None:
         g.update({n: float(v) for n, v in zip(NAMES, LOW + np.clip(x, 0, 1) * (HIGH - LOW))})
-    if TASKS[task]['mode'] not in ('curve', 'spin'):
+    if TASKS[task]['mode'] not in ('curve', 'spin') and not TRAIN.get('free'):
         g.update({k: 1. for k in SCALES})
     g.pop('steps_around', None)
     if TASKS[task]['mode'] == 'spin' and spin_steps():   # tank turn: left feet back, right feet forward (or the other
@@ -867,6 +1162,10 @@ def params_of(task, x=None):
         g.update(lean=min(max(0., g.get('lean', 0.)), TRAIN.get('tilt_mm', 0.) / 1000))   # away from the stepping leg
     if TASKS[task]['mode'] != 'pace':                    # trailing legs further out: straight walks only
         g['trail'] = 0.
+    elif TRAIN.get('trail_vertical'):                    # trailing feet land right under the knee (lower leg vertical)
+        h = g['height']
+        yv = math.sqrt(max(0., L1 ** 2 - (h - L2) ** 2)) if h > L2 else L1
+        g['trail'] = max(0., yv + g['stride'] / 2 - g['reach'])
     pattern = task_pattern(task)
     if pattern:                                          # legs in sync: fixed timing pattern
         g.update(pattern)
@@ -910,6 +1209,8 @@ def body_stillness(body_rp, body_path, yaw0):
     def off_line(v):                                     # spread around the best straight line through it (in time)
         return float(np.std(v - np.polyval(np.polyfit(t, v, 1), t)))
     return {'rock': float(np.sqrt(rp.var(0).sum())), 'tilt_mean': float(np.hypot(*rp.mean(0))),
+            # 20 Dec: direction of the average tilt (deg): + head end up, + leaning toward the dog's right side
+            'tilt_head_up': float(rp.mean(0)[0]), 'tilt_right_down': float(rp.mean(0)[1]),
             'height_mm': 1000 * float(a[:, 2].std()), 'sway_mm': 1000 * off_line(xy @ side),
             'surge_mm': 1000 * off_line(xy @ fwd), 'yaw_wobble': off_line(np.unwrap(np.radians(a[:, 3])) * 180 / math.pi)}
 
@@ -929,6 +1230,9 @@ class Lab:
                       for i in range(p.getNumJoints(self.sim.robot, physicsClientId=self.c))}
         self.claw_links = [self.links[n] for n in ('claw-forearm-link', 'claw-pincer-link') if n in self.links]
         self.claw_mass = {i: p.getDynamicsInfo(self.sim.robot, i, physicsClientId=self.c)[0] for i in self.claw_links}
+        # 20 Dec: the arm hung on as weight (arm77 model): its plates and claw can be made heavier per condition
+        self.arm_mass = {self.links[n]: p.getDynamicsInfo(self.sim.robot, self.links[n], physicsClientId=self.c)[0]
+                         for n in ('arm-plates-link', 'arm-claw-link') if n in self.links}
         self.mass = sum(p.getDynamicsInfo(self.sim.robot, i, physicsClientId=self.c)[0]
                         for i in range(-1, p.getNumJoints(self.sim.robot, physicsClientId=self.c)))
         self.leg_ids = [j['id'] for j in self.sim.joints if self.servo_map and
@@ -1015,6 +1319,8 @@ class Lab:
             p.changeDynamics(self.sim.robot, i, lateralFriction=cond['friction'], physicsClientId=self.c)
         for i, m in self.claw_mass.items():
             p.changeDynamics(self.sim.robot, i, mass=m * cond['claw_mass'], physicsClientId=self.c)
+        for i, m in getattr(self, 'arm_mass', {}).items():   # 20 Dec: arm heavier / further out than modelled
+            p.changeDynamics(self.sim.robot, i, mass=m * cond.get('arm_scale', 1.), physicsClientId=self.c)
         if not hasattr(self, 'leg_mass'):               # upper legs: where extra weight goes (training 'mass_shift_g')
             dog = {'LF': 'left-front', 'RF': 'right-front', 'RB': 'right-back', 'LB': 'left-back'}
             self.leg_mass = {}
@@ -1088,6 +1394,9 @@ class Lab:
         self.evaluations += 1
         self.condition(cond)
         offsets = cond.get('offsets', {})               # a robot whose servos are not all exactly calibrated
+        if cond.get('servo_scale'):                     # 20 Dec: slower servos than modelled (they lag behind)
+            rows = limit_servo_speed([[v * ratio for v in r] for r in rows], SERVO_LIMIT * cond['servo_scale'])
+            ratio = 1
         frames = [{8 + i: v * ratio + offsets.get(8 + i, 0.) for i, v in enumerate(r)} for r in rows]
         hold = arm_hold()
         s.running = False
@@ -1310,11 +1619,69 @@ def glide_penalty(m):
             + w['surge_mm'] * m.get('surge_mm', 0.) + w['yaw'] * m.get('yaw_wobble', 0.) + w['wobble'] * m.get('wobble', 0.))
 
 
+FREE_CLEAR_CM = 1.5      # free training: every foot at least this far out of the loose sand in its step
+FREE_DRAG_CM = 1.        # ... and drags at most this far through the sand per step (the walks in use: about 0.8 - 1.2)
+FREE_MIN_CM_S = 1.5      # ... and the crab at least this fast (more counts a little up to FREE_GOOD_CM_S)
+FREE_GOOD_CM_S = 3.
+FREE_KNEE_MARGIN = 20.   # ... and the front knees (servos 12, 13) at least this many degrees off their end stops
+
+
+def score_free(task, m, clamps):
+    """20 Dec free training (straight walks): only four plain goals, no style rules. Higher is better.
+    1 sideways, straight: speed (enough, a little more is nice), no turning, no drifting forward/back
+    2 not tipping: the centre of mass well inside the standing feet, a still body (rock), not leaning far
+    3 feet out of the loose sand: the WORST leg counts (not the average), no dragging, no slipping
+    4 inside the hardware (servo load, clamped feet; knee end stops and the feet-down rule in _evaluate_one)"""
+    spec = TASKS[task]
+    v = spec['direction'] * m['v_fwd']
+    cm_s = 100 * v
+    pts = 0.
+    # 1 walk: sideways, straight
+    pts -= 300 * max(0., FREE_MIN_CM_S - cm_s) / FREE_MIN_CM_S
+    pts += 30 * min(cm_s, FREE_GOOD_CM_S) / FREE_GOOD_CM_S
+    pts -= 25 * abs(m['yaw_rate'])                       # per deg/s of turning
+    pts -= 40 * abs(m['v_side']) / max(abs(v), .01)      # forward/back drift per cm sideways
+    # 2 not tipping
+    pts -= 1000 * m['fell']
+    margin = m.get('margin_mm', MARGIN_MM)
+    pts -= 25 * max(0., MARGIN_MM - margin) + 60 * max(0., -margin)
+    pts -= 20 * m.get('rock', 0.)                        # per degree of rocking
+    pts -= 6 * max(0., m.get('tilt_mean', 0.) - 4.)      # leaning is allowed (it carries the arm), falling over is not
+    # 3 feet out of the sand, worst leg
+    clear = m.get('clear_legs') or [0.]
+    pts -= 250 * max(0., TRAIN.get('free_clear_cm', FREE_CLEAR_CM) - min(clear))
+    drag = m.get('drag_legs') or [0.]
+    pts -= 60 * max(drag)
+    pts -= 400 * sum(max(0., d - FREE_DRAG_CM) for d in drag)   # Milan 21 Dec: no foot may drag more than the walks in use
+    pts -= 150 * m.get('slip', 0.)
+    # 4 hardware
+    pts -= 2 * clamps + LOAD_W * m.get('load', 0.) + LOAD_PEAK_W * max(0., m.get('load_peak', 0.) - .8)
+    return pts
+
+
+def free_hardware_penalty(g, rows, ratio):
+    """Free training: front knees at least FREE_KNEE_MARGIN off their end stops (with the robot's servo zeros), and at
+    most one foot in the air at any time (three feet down)."""
+    a = np.array(rows, float) * ratio
+    z = servo_zero()
+    pen = 0.
+    for col, servo in ((4, 12), (5, 13)):
+        margin = 130 - a[:, col].max() - z.get(servo, 0.)
+        pen += 20 * max(0., FREE_KNEE_MARGIN - margin)
+    offsets = {'LF': 0., 'RF': g['phase_rf'], 'RB': g['phase_rb'], 'LB': g['phase_lb']}
+    # share of the cycle with two or more feet up (a short overlap between steps is fine on the robot: walk right)
+    two_up = sum(sum(g['duty'] + .005 < ((t / 400 - offsets[leg]) % 1.) < .995 for leg in LEGS) > 1 for t in range(400)) / 400
+    pen += 1000 * max(0., two_up - .05)
+    return pen
+
+
 def score(task, m, clamps):
     """Higher is better. Straight walk: a still body gliding at an even speed (at least min_cm_s), straight, for little
     effort. Other gaits: efficient = little energy per metre (or per turn) at a useful speed, straight and steady."""
     spec = TASKS[task]
     mode = spec['mode']
+    if mode == 'pace' and TRAIN.get('free'):
+        return score_free(task, m, clamps)
     penalty = 1000 * m['fell'] + 2 * clamps
     # servos that work less hold the legs stiffer and do not stall: penalise high load, more so near their limit
     penalty += LOAD_W * m.get('load', 0.) + LOAD_PEAK_W * max(0., m.get('load_peak', 0.) - .8)
@@ -1328,6 +1695,8 @@ def score(task, m, clamps):
                     for leg in LEGS]
         penalty += ((100 if out_of_sand else 15) * max(0., max(n - h for n, h in zip(need, legs)))
                     + 4 * (max(legs) - min(legs)))
+        if mode == 'pace' and TRAIN.get('min_clear_cm', 0.) > 0 and m.get('clear_legs'):   # hard rule: every leg
+            penalty += 2000 * sum(max(0., TRAIN['min_clear_cm'] - h) for h in m['clear_legs'])  # out of the sand
         if mode == 'pace' and TRAIN.get('trail_weight', 1.) > 1:   # the trailing legs' lift counts extra (on the robot
             trailing = [h for leg, h in zip(LEGS, legs) if FRONT[leg] != (spec['direction'] > 0)]  # they drag first)
             short = max(0., TRAIN['lift_cm'] + TRAIN.get('trail_cm', 0.) - min(trailing))
@@ -1341,6 +1710,11 @@ def score(task, m, clamps):
         penalty += TRAIN.get('slip', 1.) * 100 * m.get('slip', 0.)
         # feet that drag: the foot moves on while its point is still in the sand (worst leg, per step): `drag` x 50 per cm
         penalty += TRAIN.get('drag', 1.) * 50 * max(m.get('drag_legs') or [0.])
+        if TRAIN.get('all_drag_weight', 0.) > 0 and m.get('drag_legs'):     # every foot: no sweeping through sand
+            penalty += TRAIN['all_drag_weight'] * 1000 * sum(max(0., d - .5) for d in m['drag_legs'])
+        if TRAIN.get('trail_drag_weight', 0.) > 0 and m.get('drag_legs'):   # trailing feet: no sweeping through the sand
+            penalty += TRAIN['trail_drag_weight'] * 1000 * sum(
+                max(0., d - .5) for leg, d in zip(LEGS, m['drag_legs']) if FRONT[leg] != (spec['direction'] > 0))
         penalty += 2 * max(0., m.get('lag', 0.) - 3)     # slow, controlled joints: not flat out at the speed limit
         # balance: the centre of mass stays well inside the standing feet (real servos give and have play, a margin of
         # a few mm is not enough): MARGIN_MM or more, 90 % of the time; below it costs a lot, outside even more
@@ -1350,7 +1724,7 @@ def score(task, m, clamps):
     j_per_m = m['power'] / max(v, .01)
     if mode == 'pace':                                   # glide: only the legs move, the body goes evenly
         shortfall = max(0., spec['target'] - v) / spec['target']
-        straight = abs(m['v_side']) / max(abs(v), .02) * 20 + abs(m['yaw_rate']) * 10
+        straight = (abs(m['v_side']) / max(abs(v), .02) * 20 + abs(m['yaw_rate']) * 10) * TRAIN.get('yaw_weight', 1.)
         return -.2 * j_per_m - 150 * shortfall - straight - TRAIN.get('steady', 1.) * glide_penalty(m) - penalty
     penalty += .4 * max(0., m['tilt_rms'] - 5) + .2 * max(0., m['tilt_max'] - 15)
     # elegance: a calm body (little bobbing up and down, little rocking) while the feet step high
@@ -1428,6 +1802,9 @@ def _evaluate_one(lab, task, g, conditions=(0, 1), record=False):
         m['at_limit'] = round(at_limit, 3)
     smooth = TRAIN.get('smooth', 0.) * (20 * jerk + 200 * at_limit)
     scores = [score(task, m, clamps) - .1 * max(0., speed - MAX_JOINT_SPEED) - smooth for m in results]
+    if TRAIN.get('free') and TASKS[task]['mode'] == 'pace':
+        hw = free_hardware_penalty(g, rows, ratio)
+        scores = [s_ - hw for s_ in scores]
     worst = int(np.argmin(scores))
     return {'score': float(min(scores)), 'metrics': results[worst], 'all': results, 'rows': rows, 'ratio': ratio,
             'clamps': clamps, 'trace': trace}
@@ -1490,8 +1867,10 @@ def free_mask(task):
     turning = TASKS[task]['mode'] == 'curve' or (TASKS[task]['mode'] == 'spin' and not spin_steps())
     pattern = task_pattern(task)
     glide = TASKS[task]['mode'] == 'pace'
-    return np.array([(turning or n not in SCALES) and not (pattern and n in pattern)
-                     and not (glide and n == 'lean') and (glide or n != 'trail')
+    free = glide and bool(TRAIN.get('free'))             # 20 Dec free training: every leg its own stride, stance, lift
+    return np.array([(turning or free or n not in SCALES) and not (pattern and n in pattern)
+                     and (free or n not in PER_LEG)
+                     and not (glide and n == 'lean' and not TRAIN.get('learn_lean')) and (glide or n != 'trail')
                      and (n != 'tuck' or TRAIN.get('swing') == 'reach')
                      and (n != 'kick' or TRAIN.get('swing') == 'kick') for n in NAMES])
 
@@ -1770,7 +2149,10 @@ def skill_packet(entry):
     if not all(-128 <= v <= 127 for v in data):
         raise ValueError('skill value outside the signed-byte range')
     signature = hashlib.sha256(bytes(v & 255 for v in data)).hexdigest()[:16]
-    return {'skill': data, 'signature': signature, 'type': entry['type'], 'hz': 50}
+    out = {'skill': data, 'signature': signature, 'type': entry['type'], 'hz': 50}
+    if entry.get('frame_ms'):                          # Crab Studio sets this frame time (',N') before the gait
+        out['frame_ms'] = int(entry['frame_ms'])
+    return out
 
 
 def robot_skills(speed=1.):
@@ -2222,6 +2604,8 @@ def write_skill_table(results):
     for task, entry in results['gaits'].items():
         skills[task] = {'servos': list(range(8, 16)), 'frames': entry['frames'], 'ratio': entry['ratio'],
                         'type': 'gait', 'loop': None, 'roll': 0, 'pitch': 0}
+        if entry.get('frame_ms'):                      # v2 walks played slower (needs the crab firmware's ',N')
+            skills[task]['frame_ms'] = int(entry['frame_ms'])
     if 'bk' in results['gaits']:
         skills['bkF'] = dict(skills['bk'])
     skills['pickup'] = pickup_skill(results)
@@ -2361,14 +2745,15 @@ def gait_motion(name, entry, mapping):
         if isinstance(m.get('servo'), int):
             servo_map[m['servo']] = (joint, m.get('sign', 1), float(m.get('offset', 0)))
     frames = []
+    frame_s = entry.get('frame_ms', FRAME_S * 1000) / 1000   # v2 walks may be played slower (48 ms a frame)
     for k, row in enumerate(entry['frames']):
         pose = {}
         for i, v in enumerate(row):
             joint, sign, offset = servo_map[8 + i]
             pose[joint] = (v * entry['ratio'] - offset) / sign
-        frames.append({'time': round(k * FRAME_S, 4), 'pose': pose, 'easing': 'linear'})
+        frames.append({'time': round(k * frame_s, 4), 'pose': pose, 'easing': 'linear'})
     n = len(frames)
-    frames.append({'time': round(n * FRAME_S, 4), 'pose': dict(frames[0]['pose']), 'easing': 'linear'})
+    frames.append({'time': round(n * frame_s, 4), 'pose': dict(frames[0]['pose']), 'easing': 'linear'})
     return {'name': name, 'motion_type': 'gait', 'hz': 50, 'speed': 1, 'direction': 'forward', 'frames': frames}
 
 

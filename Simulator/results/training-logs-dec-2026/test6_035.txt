@@ -1,0 +1,27 @@
+﻿python.exe : pybullet build time: Oct 12 2026 15:01:27
+At line:1 char:691
++ ... ATIONS="6"; & ..\.venv\Scripts\python.exe train_walk_left_milan.py *> ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (pybullet build ...2 2026 15:01:27:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Training the gaits for the crab with NO CLAW (switch it in Robot control → Move → Claw before you start).
+Crab trainer started 08:45: 1 commands x 6 rounds x 24 gaits, each tried on loose and on packed dry sand, by 8 crabs at the same time.
+Floors: flat loose dry sand, +30 g front-left, flat packed dry sand, +30 g back-right; checked at the end on: hard floor, uneven loose dry sand (+-1 cm). Feet: v3d4; every foot 3.5 cm out of the sand on every step; body glide 15 mm, lean 8 mm; servos 250 deg/s.
+Straight crab walk, slow and steady (at least 1.5 cm/s), walking right and left learned separately, timed like the Petoi firmware (24 ms per frame); feet up 3.5 cm (kick steps), legs: wave, still body 1.0; servos at most 250 deg/s.
+  starting from the kept walk "learned 2026-12-18 07:59"
+
+[1/1] learning bk: Crab walk left
+bk (Crab walk left): start score -7998.1 |  0.8 cm/s, body: rocks 4.8 deg, up-down 1.6 mm, sway 6.3 mm, surge 4.5 mm, yaw 0.5 deg, tilt 6.2 deg | balance -4 mm, sinks 1.0 cm, slips 26%, drags 2.9 cm, feet up -0.9-2.4 cm, servo load 16%, lag 59 deg
+  generation  1/6: best score -6059.6 |  1.3 cm/s, body: rocks 3.0 deg, up-down 1.0 mm, sway 3.8 mm, surge 1.7 mm, yaw 0.2 deg, tilt 8.9 deg | balance -6 mm, sinks 1.0 cm, slips 18%, drags 1.5 cm, feet up 0.3-1.5 cm, servo load 13%, lag 63 deg  (spread 0.12)
+  generation  2/6: best score -6059.6 |  1.3 cm/s, body: rocks 3.0 deg, up-down 1.0 mm, sway 3.8 mm, surge 1.7 mm, yaw 0.2 deg, tilt 8.9 deg | balance -6 mm, sinks 1.0 cm, slips 18%, drags 1.5 cm, feet up 0.3-1.5 cm, servo load 13%, lag 63 deg  (spread 0.12)
+  generation  3/6: best score -5481.3 |  0.6 cm/s, body: rocks 4.2 deg, up-down 1.7 mm, sway 4.8 mm, surge 5.7 mm, yaw 0.6 deg, tilt 9.1 deg | balance -4 mm, sinks 1.0 cm, slips 27%, drags 1.6 cm, feet up -0.9-2.5 cm, servo load 15%, lag 61 deg  (spread 0.12)
+  generation  4/6: best score -5481.3 |  0.6 cm/s, body: rocks 4.2 deg, up-down 1.7 mm, sway 4.8 mm, surge 5.7 mm, yaw 0.6 deg, tilt 9.1 deg | balance -4 mm, sinks 1.0 cm, slips 27%, drags 1.6 cm, feet up -0.9-2.5 cm, servo load 15%, lag 61 deg  (spread 0.11)
+  generation  5/6: best score -5445.4 |  0.6 cm/s, body: rocks 4.0 deg, up-down 1.6 mm, sway 4.3 mm, surge 5.0 mm, yaw 0.5 deg, tilt 10.2 deg | balance -6 mm, sinks 1.0 cm, slips 22%, drags 1.5 cm, feet up -0.9-2.4 cm, servo load 15%, lag 54 deg  (spread 0.10)
+  generation  6/6: best score -5445.4 |  0.6 cm/s, body: rocks 4.0 deg, up-down 1.6 mm, sway 4.3 mm, surge 5.0 mm, yaw 0.5 deg, tilt 10.2 deg | balance -6 mm, sinks 1.0 cm, slips 22%, drags 1.5 cm, feet up -0.9-2.4 cm, servo load 15%, lag 54 deg  (spread 0.10)
+  done: score -5445.4 |  0.6 cm/s, body: rocks 4.0 deg, up-down 1.6 mm, sway 4.3 mm, surge 5.0 mm, yaw 0.5 deg, tilt 10.2 deg | balance -6 mm, sinks 1.0 cm, slips 22%, drags 1.5 cm, feet up -0.9-2.4 cm, servo load 15%, lag 54 deg
+  on three floors: flat loose dry sand, +30 g front-left: 1.4 cm/s, 0 deg/s, flat packed dry sand, +30 g back-right: 0.6 cm/s, 1 deg/s, hard floor: 1.7 cm/s, 1 deg/s, uneven loose dry sand (+-1 cm): 1.3 cm/s, 0 deg/s
+
+Learning finished: 294 simulated walks in 135 s.
+Studio updated: Robot control → Move uses the learned gaits; Functions has "Crab: ..." and "Crab: pick up trash".
+Results: ~\Documents\GitHub\2026_Groep_4\Simulator\results\learned_gaits_noclaw.json

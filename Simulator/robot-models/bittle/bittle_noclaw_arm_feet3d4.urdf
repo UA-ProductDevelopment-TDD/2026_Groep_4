@@ -1,0 +1,426 @@
+<?xml version="1.0"?>
+<!-- created with Phobos 1.0.1 "Capricious Choutengan" -->
+  <!-- Crab without the claw arm (Crab Studio: Claw not fitted). The arm joints stay so servo numbers match. -->
+<robot name="bittle">
+
+    <link name="base-frame-link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.108"/>
+        <inertia ixx="0.0001562" ixy="0" ixz="-4e-05" iyy="0.0000613" iyz="0" izz="0.0002107"/>
+      </inertial>
+      <visual name="base_frame">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="obj/base_frame.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+      <collision name="base_frame_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="obj/base_frame.001.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="battery-link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.056"/>
+        <inertia ixx="0.0000337" ixy="0" ixz="0" iyy="0.0000044" iyz="0.0000031" izz="0.0000361"/>
+      </inertial>
+      <visual name="battery">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="obj/battery.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+      <collision name="battery_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="obj/battery.001.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="cover-link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.013"/>
+        <inertia ixx="0.0000039" ixy="0" ixz="0" iyy="0.0000057" iyz="0" izz="0.000009"/>
+      </inertial>
+      <collision name="cover_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="obj/cover.001.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="imu_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.001"/>
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+      </inertial>
+      <visual name="imu">
+        <origin xyz="0 0 0" rpy="0 0 3.14159"/>
+        <geometry>
+          <mesh filename="obj/Cube.011.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+    </link>
+
+    <link name="left-back-knee-link">
+      <!-- crab: knee servo flipped (output shafts point toward each other): lower leg turned 180 degrees about its length, sticking outward -->
+      <inertial>
+        <origin xyz="-0.008998 0 0.014638" rpy="3.14159 0 0"/>
+        <mass value="0.017"/>
+        <inertia ixx="8e-05" ixy="-4e-05" ixz="0" iyy="0.0000065" iyz="-8e-05" izz="0.0000063"/>
+      </inertial>
+      <visual name="left_back_knee">
+        <!-- sand feet v3 legs with disc v4 (Crab parts/feet_v3.py, feet_disc_v4.py): lower leg, point, disc, knee servo -->
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_left-back-knee.stl" scale="1 1 1"/></geometry>
+      </visual>
+      <collision name="left_back_knee_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_left-back-knee_c.obj" scale="1 1 1"/></geometry>
+      </collision>
+    </link>
+
+    <link name="left-back-shoulder-link">
+      <inertial>
+        <origin xyz="0 -0.024575 0.004372" rpy="0 0 0"/>
+        <mass value="0.006"/>
+        <inertia ixx="0.0000044" ixy="0" ixz="0" iyy="4e-05" iyz="0" izz="0.0000044"/>
+      </inertial>
+      <visual name="left_back_shoulder">
+        <origin xyz="0 -0.024575 0.004372" rpy="-1.5708 1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.001.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+      <collision name="left_back_shoulder_c">
+        <origin xyz="0 -0.024575 0.004372" rpy="-1.5708 1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.004.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="left-front-knee-link">
+      <!-- crab: knee servo flipped (output shafts point toward each other): lower leg turned 180 degrees about its length, sticking outward -->
+      <inertial>
+        <origin xyz="-0.009232 0 0.014614" rpy="3.14159 0 0"/>
+        <mass value="0.017"/>
+        <inertia ixx="8e-05" ixy="-4e-05" ixz="0" iyy="0.0000065" iyz="-8e-05" izz="0.0000063"/>
+      </inertial>
+      <visual name="left_front_knee">
+        <!-- sand feet v3 legs with disc v4 (Crab parts/feet_v3.py, feet_disc_v4.py): lower leg, point, disc, knee servo -->
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_left-front-knee.stl" scale="1 1 1"/></geometry>
+      </visual>
+      <collision name="left_front_knee_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_left-front-knee_c.obj" scale="1 1 1"/></geometry>
+      </collision>
+    </link>
+
+    <link name="left-front-shoulder-link">
+      <inertial>
+        <origin xyz="0 -0.024575 0.004372" rpy="0 0 0"/>
+        <mass value="0.006"/>
+        <inertia ixx="0.0000044" ixy="0" ixz="0" iyy="4e-05" iyz="0" izz="0.0000044"/>
+      </inertial>
+      <visual name="left_front_shoulder">
+        <origin xyz="0 -0.024575 0.004372" rpy="-1.5708 1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+      <collision name="left_front_shoulder_c">
+        <origin xyz="0 -0.024575 0.004372" rpy="-1.5708 1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.007.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="mainboard_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.001"/>
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+      </inertial>
+      <visual name="mainboard">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="obj/Plane.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+    </link>
+
+    <link name="right-back-knee-link">
+      <!-- crab: knee servo flipped (output shafts point toward each other): lower leg turned 180 degrees about its length, sticking outward -->
+      <inertial>
+        <origin xyz="0.008426 0.000238 0.01382" rpy="3.14159 0 0"/>
+        <mass value="0.017"/>
+        <inertia ixx="8e-05" ixy="-3e-05" ixz="0" iyy="0.0000065" iyz="-5e-05" izz="0.0000064"/>
+      </inertial>
+      <visual name="right_back_knee">
+        <!-- sand feet v3 legs with disc v4 (Crab parts/feet_v3.py, feet_disc_v4.py): lower leg, point, disc, knee servo -->
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_right-back-knee.stl" scale="1 1 1"/></geometry>
+      </visual>
+      <collision name="right_back_knee_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_right-back-knee_c.obj" scale="1 1 1"/></geometry>
+      </collision>
+    </link>
+
+    <link name="right-back-shoulder-link">
+      <inertial>
+        <origin xyz="0 0.024575 0.00777" rpy="0 0 0"/>
+        <mass value="0.006"/>
+        <inertia ixx="0.0000044" ixy="0" ixz="0" iyy="4e-05" iyz="0" izz="0.0000044"/>
+      </inertial>
+      <visual name="right_back_shoulder">
+        <origin xyz="0 0.024575 0.00777" rpy="1.5708 -1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.002.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+      <collision name="right_back_shoulder_c">
+        <origin xyz="0 0.024575 0.00777" rpy="1.5708 -1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.005.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <link name="right-front-knee-link">
+      <!-- crab: knee servo flipped (output shafts point toward each other): lower leg turned 180 degrees about its length, sticking outward -->
+      <inertial>
+        <origin xyz="0.009497 0.000238 0.01382" rpy="3.14159 0 0"/>
+        <mass value="0.017"/>
+        <inertia ixx="8e-05" ixy="-3e-05" ixz="0" iyy="0.0000065" iyz="-5e-05" izz="0.0000064"/>
+      </inertial>
+      <visual name="right_front_knee">
+        <!-- sand feet v3 legs with disc v4 (Crab parts/feet_v3.py, feet_disc_v4.py): lower leg, point, disc, knee servo -->
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_right-front-knee.stl" scale="1 1 1"/></geometry>
+      </visual>
+      <collision name="right_front_knee_c">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="crab/feet3d4_right-front-knee_c.obj" scale="1 1 1"/></geometry>
+      </collision>
+    </link>
+
+    <link name="right-front-shoulder-link">
+      <inertial>
+        <origin xyz="0 0.024575 0.00777" rpy="0 0 0"/>
+        <mass value="0.006"/>
+        <inertia ixx="0.0000044" ixy="0" ixz="0" iyy="4e-05" iyz="0" izz="0.0000044"/>
+      </inertial>
+      <visual name="right_front_shoulder">
+        <origin xyz="0 0.024575 0.00777" rpy="1.5708 -1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.003.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </visual>
+      <collision name="right_front_shoulder_c">
+        <origin xyz="0 0.024575 0.00777" rpy="1.5708 -1.5708 0"/>
+        <geometry>
+          <mesh filename="obj/shoulder.006.obj" scale="0.10 0.10 0.10"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="battery-joint" type="fixed">
+      <origin xyz="0.000047 -0.000917 -0.004848" rpy="0 0 0"/>
+      <parent link="base-frame-link"/>
+      <child link="battery-link"/>
+    </joint>
+
+    <joint name="cover-joint" type="fixed">
+      <origin xyz="0.00014 0 0.01251" rpy="0 0 0"/>
+      <parent link="base-frame-link"/>
+      <child link="cover-link"/>
+    </joint>
+
+    <joint name="imu_joint" type="fixed">
+      <origin xyz="-0.000652 0.000827 0.000586" rpy="0 0 -3.14159"/>
+      <parent link="mainboard_link"/>
+      <child link="imu_link"/>
+    </joint>
+
+    <joint name="left-back-knee-joint" type="revolute">
+      <!-- crab: knee servo 0 = lower leg straight down, in line with the upper leg (straight-leg calibration) -->
+      <origin xyz="0 -0.049172 0" rpy="0 0 1.570796"/>
+      <parent link="left-back-shoulder-link"/>
+      <child link="left-back-knee-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.96706" upper="2.61799" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="left-back-shoulder-joint" type="revolute">
+      <origin xyz="-0.044596 -0.051923 -0.002102" rpy="1.5708 0 -1.5708"/>
+      <parent link="base-frame-link"/>
+      <child link="left-back-shoulder-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="left-front-knee-joint" type="revolute">
+      <!-- crab: knee servo 0 = lower leg straight down, in line with the upper leg (straight-leg calibration) -->
+      <origin xyz="7e-05 -0.049172 0" rpy="0 0 1.570796"/>
+      <parent link="left-front-shoulder-link"/>
+      <child link="left-front-knee-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.96706" upper="2.61799" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="left-front-shoulder-joint" type="revolute">
+      <origin xyz="-0.044596 0.052264 -0.002102" rpy="1.5708 0 -1.5708"/>
+      <parent link="base-frame-link"/>
+      <child link="left-front-shoulder-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="mainboard_joint" type="fixed">
+      <origin xyz="0.000652 -0.000827 0.006423" rpy="0 0 0"/>
+      <parent link="base-frame-link"/>
+      <child link="mainboard_link"/>
+    </joint>
+
+    <joint name="right-back-knee-joint" type="revolute">
+      <!-- crab: knee servo 0 = lower leg straight down, in line with the upper leg (straight-leg calibration) -->
+      <origin xyz="0.000015 0.049938 0.003996" rpy="0 0 1.570794"/>
+      <parent link="right-back-shoulder-link"/>
+      <child link="right-back-knee-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.61799" upper="2.96706" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="right-back-shoulder-joint" type="revolute">
+      <origin xyz="0.045149 -0.051923 -0.002102" rpy="-1.5708 0 -1.5708"/>
+      <parent link="base-frame-link"/>
+      <child link="right-back-shoulder-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="right-front-knee-joint" type="revolute">
+      <!-- crab: knee servo 0 = lower leg straight down, in line with the upper leg (straight-leg calibration) -->
+      <origin xyz="7e-05 0.049938 0.003996" rpy="0 0 1.570794"/>
+      <parent link="right-front-shoulder-link"/>
+      <child link="right-front-knee-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.61799" upper="2.96706" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <joint name="right-front-shoulder-joint" type="revolute">
+      <origin xyz="0.045149 0.052264 -0.002102" rpy="-1.5708 0 -1.5708"/>
+      <parent link="base-frame-link"/>
+      <child link="right-front-shoulder-link"/>
+      <axis xyz="0 0 1.0"/>
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <!-- Head and neck: meshes and geometry from Petoi's official Bittle model (PetoiCamp/ros_opencat, MIT, see head/LICENSE),
+         aligned to this model through the four shoulder hinges and turned 39.65 deg so that 0 faces forward. neck-joint is OpenCat servo 0; positive turns the head left. -->
+    <link name="neck-mount-link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.000279"/>
+        <inertia ixx="1e-8" iyy="1e-8" izz="1e-8" ixy="0" iyz="0" ixz="0"/>
+      </inertial>
+      <visual>
+        <origin xyz="-0.044904 -0.000000 -0.031351" rpy="0 0 0"/>
+        <geometry><mesh filename="head/c_neck__1.stl" scale="0.001 0.001 0.001"/></geometry>
+      </visual>
+    </link>
+
+    <joint name="neck-mount-joint" type="fixed">
+      <origin xyz="0.000277 0.045075 0.007249" rpy="0 0 1.5708"/>
+      <parent link="base-frame-link"/>
+      <child link="neck-mount-link"/>
+    </joint>
+
+    <link name="head-link">
+    <!-- shoulder servo (the old head servo) + printed shoulder mount: 22 g, measured by Milan 20 Dec -->
+    <!-- claw arm not fitted, but Bittle's neck servo (P1S, about 10 g) stays in the neck: its weight at the head end -->
+      <inertial><origin xyz="0.01116 0.00000 0.00780" rpy="0 0 0"/><mass value="0.0220"/><inertia ixx="8e-7" ixy="0" ixz="0" iyy="5e-7" iyz="0" izz="6e-7"/></inertial>
+      <visual>
+        <origin xyz="-0.042930 -0.014812 -0.038611" rpy="0.326408 -0.099777 0.588807"/>
+        <geometry><mesh filename="head/servo_neck__1.stl" scale="0.001 0.001 0.001"/></geometry>
+      </visual>
+    </link>
+
+    <joint name="neck-joint" type="fixed">
+      <origin xyz="0.000277 0.047725 0.011839" rpy="0 0 1.5708"/>
+      <parent link="base-frame-link"/>
+      <child link="head-link"/>
+      <axis xyz="0.500000 0.000000 0.866025"/>
+      <limit lower="-1.5708" upper="1.5708" effort="0.35" velocity="10.0"/>
+    </joint>
+
+    <!-- Crab shell: slips over the black back cover. -->
+    <link name="crab-shell-link">
+      <!-- Crab shell = Bittle's own back cover shape (same snap legs) with eyes; it replaces the black cover. -->
+      <inertial><origin xyz="-0.01840 -0.00074 0.01500" rpy="0 0 0"/><mass value="0.0030"/><inertia ixx="1e-07" iyy="1e-07" izz="1e-07" ixy="0" iyz="0" ixz="0"/></inertial>
+      <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="crab/crab_shell.stl" scale="1 1 1"/></geometry><material name="crab-yellow"><color rgba="0.96 0.72 0.05 1"/></material></visual>
+      <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="crab/crab_eyes.stl" scale="1 1 1"/></geometry><material name="crab-black"><color rgba="0.12 0.12 0.13 1"/></material></visual>
+      <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="crab/crab_pupils.stl" scale="1 1 1"/></geometry><material name="crab-white"><color rgba="0.97 0.97 0.97 1"/></material></visual>
+    </link>
+    <joint name="crab-shell-joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="cover-link"/>
+      <child link="crab-shell-link"/>
+    </joint>
+
+  
+    <!-- Crab claw arm, MOVING (Milan 21 Dec, scripts/build_arm_model_21dec.py): the arm CAD on three joints, angles as in
+         the firmware (CRAB_ARM, y commands). Masses as measured 20 Dec (plates+elbow servo 27 g, claw 28 g). -->
+    <link name="arm-plates-link">
+    <!-- upper arm: plates A+B with the elbow servo -->
+      <inertial><origin xyz="-0.05536 -0.03323 -0.00644" rpy="0 0 0"/><mass value="0.0270"/><inertia ixx="3.431e-05" ixy="-1.024e-05" ixz="-2.366e-06" iyy="1.647e-05" iyz="-6.622e-06" izz="4.250e-05"/></inertial>
+      <visual><origin xyz="-0.05343 -0.07591 -0.02847" rpy="1.56491 -0.31416 3.14159"/><geometry><mesh filename="arm77/arm__Open_CASCADE_STEP_translator_7_9_1_1.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.05343 -0.07591 -0.02847" rpy="1.56491 -0.31416 3.14159"/><geometry><mesh filename="arm77/arm__Open_CASCADE_STEP_translator_7_9_1_2.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.05343 -0.07591 -0.02847" rpy="1.56491 -0.31416 3.14159"/><geometry><mesh filename="arm77/arm__Open_CASCADE_STEP_translator_7_9_1_3.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.00999 -0.06365 -0.02293" rpy="0.00000 -0.00000 -0.00000"/><geometry><mesh filename="arm77/arm__Plate_B.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="0.00000 -0.06365 -0.02293" rpy="0.00000 -0.00000 -0.00000"/><geometry><mesh filename="arm77/V3_plate_A.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+    </link>
+    <joint name="arm-shoulder-joint" type="revolute">
+      <origin xyz="0.00028 0.07002 0.02083" rpy="0 0 0"/><parent link="base-frame-link"/><child link="arm-plates-link"/>
+      <axis xyz="0.00000 1.00000 0.00000"/><limit lower="-1.57080" upper="1.39626" effort="0.6" velocity="6.0"/>
+    </joint>
+    <link name="arm-claw-link">
+    <!-- claw frame, claw servo, pinion, fixed finger -->
+      <inertial><origin xyz="-0.01108 0.00301 0.00585" rpy="0 0 0"/><mass value="0.0233"/><inertia ixx="1.032e-05" ixy="4.284e-07" ixz="-1.525e-07" iyy="3.886e-06" iyz="7.118e-07" izz="8.726e-06"/></inertial>
+      <visual><origin xyz="-0.00046 0.03250 0.00015" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__claw_frame.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.00046 0.03250 0.00015" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__sock_fixed.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.00046 0.03250 0.00015" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__servo_strap.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.02226 0.02470 -0.00864" rpy="-0.31416 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__Open_CASCADE_STEP_translator_7_9_5_1.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.02226 0.02470 -0.00864" rpy="-0.31416 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__Open_CASCADE_STEP_translator_7_9_5_2.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.02226 0.02470 -0.00864" rpy="-0.31416 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__Open_CASCADE_STEP_translator_7_9_5_3.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.00046 0.03250 0.00015" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__pivot_cap.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+      <visual><origin xyz="-0.00046 0.03250 0.00015" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__pinion.stl" scale="0.001 0.001 0.001"/></geometry><material name="arm-grey"><color rgba="0.55 0.6 0.65 1"/></material></visual>
+    </link>
+    <joint name="arm-elbow-joint" type="revolute">
+      <origin xyz="-0.07028 -0.06985 -0.01654" rpy="0 0 0"/><parent link="arm-plates-link"/><child link="arm-claw-link"/>
+      <axis xyz="-0.95106 0.00000 0.30902"/><limit lower="-2.09440" upper="2.09440" effort="0.4" velocity="6.0"/>
+    </joint>
+    <link name="arm-finger-link">
+    <!-- moving finger with its sock -->
+      <inertial><origin xyz="0.00683 -0.01389 0.00166" rpy="0 0 0"/><mass value="0.0047"/><inertia ixx="7.981e-07" ixy="5.359e-09" ixz="-1.005e-09" iyy="2.353e-07" iyz="2.517e-08" izz="7.578e-07"/></inertial>
+      <visual><origin xyz="0.01971 0.04091 0.00306" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__moving_finger.stl" scale="0.001 0.001 0.001"/></geometry><material name="claw-dark"><color rgba="0.35 0.38 0.42 1"/></material></visual>
+      <visual><origin xyz="0.01971 0.04091 0.00306" rpy="1.25664 0.00000 -1.57080"/><geometry><mesh filename="arm77/claw__sock_moving.stl" scale="0.001 0.001 0.001"/></geometry><material name="claw-dark"><color rgba="0.35 0.38 0.42 1"/></material></visual>
+    </link>
+    <joint name="arm-finger-joint" type="revolute">
+      <origin xyz="-0.02017 -0.00841 -0.00291" rpy="0 0 0"/><parent link="arm-claw-link"/><child link="arm-finger-link"/>
+      <axis xyz="0.95106 -0.00000 -0.30902"/><limit lower="0" upper="0.95993" effort="0.2" velocity="6.0"/>
+    </joint>
+</robot>

@@ -211,7 +211,12 @@ const uint8_t PWM_pin[PWM_NUM] = {
 
 // L:Left-R:Right-F:Front-B:Back---LF, RF, RB, LB
 const uint8_t PWM_pin[PWM_NUM] = {
-#ifdef BITTLE
+#if defined BITTLE && defined CRAB_ARM  // claw arm (src/crabArm.h), board seen from above, old dog head at the top:
+    14, 5, 18, 27,  // joint 0 shoulder: BACK row of the back block beside USB-C (Petoi header 1, GPIO 14)
+                    // joint 1 elbow: FRONT row of the front block on the USB-C side (Petoi header 2, GPIO 5)
+                    // joint 2 claw: FRONT row of the front block on the ESP32 side, where the head was (header 0, GPIO 18)
+                    // joint 3 unused: back row of the back block on the ESP32 side (Petoi header 3, GPIO 27)
+#elif defined BITTLE
     18, 14, 5,  27,  // head or shoulder roll
 #elif defined NYBBLE
     18, 5,  14, 27,  // head or shoulder roll
@@ -268,7 +273,11 @@ enum ServoModel_t {
   P50
 };
 
+#ifdef CRAB_ARM  // joint 0 = shoulder (Bittle's own head servo), joints 1, 2 = elbow, claw: Petoi P2S (290 deg, as P1S)
+ServoModel_t servoModelList[] = {REGULAR, P1S, P1S, REGULAR, REGULAR, REGULAR, REGULAR, REGULAR,
+#else
 ServoModel_t servoModelList[] = {REGULAR, REGULAR, REGULAR, REGULAR, REGULAR, REGULAR, REGULAR, REGULAR,
+#endif
                                  REGULAR, REGULAR, REGULAR, REGULAR, KNEE,    KNEE,    KNEE,    KNEE};
 
 bool newBoard = false;
@@ -567,7 +576,11 @@ int8_t middleShift[] = { 0, -90, 0, 0,
                          55, 55, -55, -55,
                          0, 0, 0, 0 };
 #else
+#ifdef CRAB_ARM  // arm joints 0-2 centred at 1500 us like on the Uno (Petoi shifts joint 1, the head tilt, by -90)
+int8_t middleShift[] = { 0, 0, 0, 0,
+#else
 int8_t middleShift[] = { 0, -90, 0, 0,
+#endif
                          -45, -45, -45, -45,
                          55, 55, -55, -55,
                          -55, -55, -55, -55 };
@@ -595,6 +608,9 @@ int angleLimit[][2] = {
 int8_t rotationDirection[] = {1, -1, -1, 1, 1, -1, 1, -1, 1, -1, -1, 1, -1, 1, 1, -1};
 #ifdef BITTLE
 int angleLimit[][2] = {
+#ifdef CRAB_ARM  // joints 0-2 = claw arm: its own limits are in crabArm.h (ARM_MIN, ARM_MAX)
+    {-145, 145}, {-145, 145}, {-145, 145}, {-120, 120},
+#else
     {-120, 120},
 #ifdef ROBOT_ARM
     {-10, 180},
@@ -602,11 +618,13 @@ int angleLimit[][2] = {
     {-85, 85},
 #endif
     {-120, 120}, {-120, 120},
+#endif
 
     {-90, 60},   {-90, 60},   {-90, 90},  {-90, 90},
 
 #ifdef CRAB  // Petoi's limits, but the knees fold further (crab legs on the outside): front knees (12, 13) to 120 degrees so walk left can mirror walk right; hind knees 100 (Crab Studio knee_limit 120)
-    {-200, 80},  {-200, 80},  {-80, 200}, {-80, 200}, {-120, 200}, {-120, 200}, {-100, 200}, {-100, 200},
+    // 18 Dec (Milan: the legs never touch themselves): all four knees may fold to 160, far beyond what any walk asks
+    {-200, 80},  {-200, 80},  {-80, 200}, {-80, 200}, {-160, 200}, {-160, 200}, {-160, 200}, {-160, 200},
 #else
     {-200, 80},  {-200, 80},  {-80, 200}, {-80, 200}, {-80, 200}, {-80, 200}, {-80, 200}, {-80, 200},
 #endif
@@ -666,6 +684,9 @@ int balanceSlope[2] = {1, 1};  // roll, pitch
 #endif
 #include "espServo.h"
 #include "motion.h"
+#ifdef CRAB_ARM
+#include "crabArm.h"
+#endif
 #include "randomMind.h"
 #include "skill.h"
 #include "moduleManager.h"

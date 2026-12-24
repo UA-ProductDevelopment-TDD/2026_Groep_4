@@ -662,6 +662,13 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
         }
       case T_DECELERATE:
         {
+#ifdef CRAB
+          // CRAB: ",N" sets the gait frame delay to exactly N ms (0..60): one gait frame then takes about 3 + N ms
+          // (",45" = 48 ms per frame for the v2 walks). A bare ',' still adds 1 up to delayLong (20), as Petoi's.
+          if (cmdLen > 0 && newCmd[0] >= '0' && newCmd[0] <= '9')
+            runDelay = max(0, min(60, atoi(newCmd)));
+          else
+#endif
           runDelay = min(delayLong, runDelay + 1);
           PTHL("Run delay", runDelay);
           break;
@@ -1539,6 +1546,13 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
                                  // 10 4 0, 15 10 0 4 0:100>
           break;
         }
+#ifdef CRAB_ARM
+      case T_CRAB_ARM:  // claw arm: yg grab, yz zero, ys/ye/yc <deg>, ya <s> <e> <c>, yx stop (crabArm.h)
+        {
+          crabArmCommand(newCmd);
+          break;
+        }
+#endif
       default:
         {
           printToAllPorts("Undefined token!");
@@ -1569,6 +1583,10 @@ void reaction() {  // Reminder:  reaction() is repeatedly called in the "forever
                 || lowerToken == T_PAUSE || token == T_JOINTS || token == T_RANDOM_MIND || token == T_BALANCE_SLOPE
                 || token == T_ACCELERATE || token == T_DECELERATE || token == T_TILT))
           token = T_SKILL;
+#ifdef CRAB_ARM
+        if (lastToken == T_SKILL && token == T_CRAB_ARM)  // an arm command doesn't stop the walk
+          token = T_SKILL;
+#endif
 #ifdef WEB_SERVER
         // Notify Web completion when token is echoed here; one-shot behaviors echo 'k' later (see below).
         finishWebCommand();

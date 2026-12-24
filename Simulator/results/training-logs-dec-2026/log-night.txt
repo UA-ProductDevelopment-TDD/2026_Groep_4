@@ -1,0 +1,112 @@
+2026-12-21 14:01:25 LONG training "night": model bittle_noclaw_arm77longA_feet3d4.urdf, 48 walks a round x 6 tests, 19 at the same time.
+2026-12-21 14:02:05 [left] from FREE+ left: rounds 1-40
+2026-12-21 14:23:42 re-test FREE+ left, round 25: -1622 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 16 mm, balance -9 mm, arm 44 mm above the sand, 1.5 cm/s
+2026-12-21 14:23:42 SAVED "walk left LONG with arm (21 Dec)" (from: FREE+ left, round 25): -1622 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 16 mm, balance -9 mm, arm 44 mm above the sand, 1.5 cm/s
+2026-12-21 14:38:32 re-test FREE+ left, round 40: -1719 points | worst of 10 tests: lift 1.4 cm, drag 1.2 cm, drop 19 mm, balance -8 mm, arm 46 mm above the sand, 1.6 cm/s
+2026-12-21 14:38:32 SAVED "walk left LONG with arm (21 Dec)" (from: FREE+ left, round 40): -1719 points | worst of 10 tests: lift 1.4 cm, drag 1.2 cm, drop 19 mm, balance -8 mm, arm 46 mm above the sand, 1.6 cm/s
+2026-12-21 14:38:32 [left] from FREE+ left, other: rounds 1-40
+2026-12-21 15:02:52 re-test FREE+ left, other, round 25: -2535 points | worst of 10 tests: lift 0.1 cm, drag 1.8 cm, drop 14 mm, balance -6 mm, arm 46 mm above the sand, 1.8 cm/s
+2026-12-21 15:17:51 re-test FREE+ left, other, round 40: -1616 points | worst of 10 tests: lift 0.9 cm, drag 1.2 cm, drop 24 mm, balance -3 mm, arm 44 mm above the sand, 1.5 cm/s
+2026-12-21 15:17:52 SAVED "walk left LONG with arm (21 Dec)" (from: FREE+ left, other, round 40): -1616 points | worst of 10 tests: lift 0.9 cm, drag 1.2 cm, drop 24 mm, balance -3 mm, arm 44 mm above the sand, 1.5 cm/s
+2026-12-21 15:17:52 [left] from FREE left: rounds 1-40
+2026-12-21 15:41:54 re-test FREE left, round 25: -1611 points | worst of 10 tests: lift 1.3 cm, drag 1.1 cm, drop 15 mm, balance -10 mm, arm 48 mm above the sand, 1.6 cm/s
+2026-12-21 15:41:55 SAVED "walk left LONG with arm (21 Dec)" (from: FREE left, round 25): -1611 points | worst of 10 tests: lift 1.3 cm, drag 1.1 cm, drop 15 mm, balance -10 mm, arm 48 mm above the sand, 1.6 cm/s
+2026-12-21 15:56:36 re-test FREE left, round 40: -1630 points | worst of 10 tests: lift 0.8 cm, drag 1.1 cm, drop 21 mm, balance -10 mm, arm 50 mm above the sand, 1.6 cm/s (the earlier best stays)
+2026-12-21 15:56:36 SAVED "walk left LONG with arm (21 Dec)" (from: FREE left, round 40): -1630 points | worst of 10 tests: lift 0.8 cm, drag 1.1 cm, drop 21 mm, balance -10 mm, arm 50 mm above the sand, 1.6 cm/s
+2026-12-21 15:56:36 [left] from FREE left, other: rounds 1-40
+2026-12-21 16:20:25 re-test FREE left, other, round 25: -1614 points | worst of 10 tests: lift 0.9 cm, drag 1.2 cm, drop 16 mm, balance -7 mm, arm 38 mm above the sand, 1.1 cm/s
+2026-12-21 16:20:25 SAVED "walk left LONG with arm (21 Dec)" (from: FREE left, other, round 25): -1614 points | worst of 10 tests: lift 0.9 cm, drag 1.2 cm, drop 16 mm, balance -7 mm, arm 38 mm above the sand, 1.1 cm/s
+2026-12-21 16:35:19 re-test FREE left, other, round 40: -1815 points | worst of 10 tests: lift 0.6 cm, drag 0.8 cm, drop 24 mm, balance -12 mm, arm 44 mm above the sand, 1.2 cm/s
+2026-12-21 16:35:20 SAVED "walk left LONG with arm (21 Dec)" (from: FREE left, other, round 40): -1815 points | worst of 10 tests: lift 0.6 cm, drag 0.8 cm, drop 24 mm, balance -12 mm, arm 44 mm above the sand, 1.2 cm/s
+2026-12-21 16:35:20 [right] from FREE+ right: rounds 1-40
+2026-12-21 17:00:11 re-test FREE+ right, round 25: -938 points | worst of 10 tests: lift 1.6 cm, drag 1.1 cm, drop 18 mm, balance -3 mm, arm 40 mm above the sand, 1.9 cm/s
+2026-12-21 17:00:11 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, round 25): -938 points | worst of 10 tests: lift 1.6 cm, drag 1.1 cm, drop 18 mm, balance -3 mm, arm 40 mm above the sand, 1.9 cm/s
+2026-12-21 17:15:16 re-test FREE+ right, round 40: -848 points | worst of 10 tests: lift 1.5 cm, drag 0.9 cm, drop 20 mm, balance 2 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-21 17:15:17 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, round 40): -848 points | worst of 10 tests: lift 1.5 cm, drag 0.9 cm, drop 20 mm, balance 2 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-21 17:15:17 [right] from FREE+ right, other: rounds 1-40
+2026-12-21 17:39:44 re-test FREE+ right, other, round 25: -1014 points | worst of 10 tests: lift 1.1 cm, drag 1.1 cm, drop 21 mm, balance 2 mm, arm 44 mm above the sand, 2.4 cm/s
+2026-12-21 17:54:46 re-test FREE+ right, other, round 40: -801 points | worst of 10 tests: lift 1.6 cm, drag 0.8 cm, drop 17 mm, balance 0 mm, arm 37 mm above the sand, 1.9 cm/s
+2026-12-21 17:54:47 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, other, round 40): -801 points | worst of 10 tests: lift 1.6 cm, drag 0.8 cm, drop 17 mm, balance 0 mm, arm 37 mm above the sand, 1.9 cm/s
+2026-12-21 17:54:47 [right] from FREE right: rounds 1-40
+2026-12-21 18:19:19 re-test FREE right, round 25: -1079 points | worst of 10 tests: lift 0.8 cm, drag 1.1 cm, drop 18 mm, balance -3 mm, arm 48 mm above the sand, 2.3 cm/s
+2026-12-21 18:34:22 re-test FREE right, round 40: -828 points | worst of 10 tests: lift 1.7 cm, drag 1.1 cm, drop 16 mm, balance 1 mm, arm 38 mm above the sand, 1.7 cm/s
+2026-12-21 18:34:22 [right] from FREE right, other: rounds 1-40
+2026-12-22 11:02:11 Going on where it stopped (4.8 h trained so far).
+2026-12-22 11:02:11 LONG training "night": model bittle_noclaw_arm77longA_feet3d4.urdf, 48 walks a round x 6 tests, 19 at the same time.
+2026-12-22 11:02:28 [right] from FREE right, other: rounds 19-40
+2026-12-22 11:07:21 re-test FREE right, other, round 25: -1134 points | worst of 10 tests: lift 1.2 cm, drag 1.1 cm, drop 20 mm, balance -3 mm, arm 44 mm above the sand, 1.7 cm/s
+2026-12-22 11:19:52 re-test FREE right, other, round 40: -970 points | worst of 10 tests: lift 1.5 cm, drag 1.0 cm, drop 21 mm, balance 1 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 11:20:01 [left] ranking: FREE+ left -1629, FREE+ left, other -1584, FREE left -1624, FREE left, other -1688
+2026-12-22 11:20:01 [left] from FREE+ left, other: rounds 41-110
+2026-12-22 11:27:56 re-test FREE+ left, other, round 50: -1343 points | worst of 10 tests: lift 0.9 cm, drag 1.1 cm, drop 22 mm, balance -3 mm, arm 47 mm above the sand, 1.3 cm/s
+2026-12-22 11:27:56 SAVED "walk left LONG with arm (21 Dec)" (from: FREE+ left, other, round 50): -1343 points | worst of 10 tests: lift 0.9 cm, drag 1.1 cm, drop 22 mm, balance -3 mm, arm 47 mm above the sand, 1.3 cm/s
+2026-12-22 11:49:17 re-test FREE+ left, other, round 75: -1414 points | worst of 10 tests: lift 0.7 cm, drag 1.0 cm, drop 19 mm, balance -4 mm, arm 41 mm above the sand, 1.5 cm/s
+2026-12-22 12:12:48 re-test FREE+ left, other, round 100: -1128 points | worst of 10 tests: lift 1.2 cm, drag 0.8 cm, drop 20 mm, balance -2 mm, arm 40 mm above the sand, 1.4 cm/s
+2026-12-22 12:12:49 SAVED "walk left LONG with arm (21 Dec)" (from: FREE+ left, other, round 100): -1128 points | worst of 10 tests: lift 1.2 cm, drag 0.8 cm, drop 20 mm, balance -2 mm, arm 40 mm above the sand, 1.4 cm/s
+2026-12-22 12:20:16 Going on where it stopped (6.1 h trained so far).
+2026-12-22 12:20:16 LONG training "night": model bittle_noclaw_arm77longA_feet3d4.urdf, 48 walks a round x 6 tests, 19 at the same time.
+2026-12-22 12:20:47 [left] from FREE+ left, other: rounds 106-110
+2026-12-22 12:23:58 re-test FREE+ left, other, round 110: -1042 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 15 mm, balance -3 mm, arm 43 mm above the sand, 1.9 cm/s
+2026-12-22 12:23:58 SAVED "walk left LONG with arm (21 Dec)" (from: FREE+ left, other, round 110): -1042 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 15 mm, balance -3 mm, arm 43 mm above the sand, 1.9 cm/s
+2026-12-22 12:23:58 [left] from FREE left: rounds 41-110
+2026-12-22 12:32:56 re-test FREE left, round 50: -1199 points | worst of 10 tests: lift 1.2 cm, drag 1.0 cm, drop 19 mm, balance 4 mm, arm 42 mm above the sand, 1.3 cm/s
+2026-12-22 12:52:11 re-test FREE left, round 75: -1285 points | worst of 10 tests: lift 0.9 cm, drag 0.9 cm, drop 16 mm, balance -3 mm, arm 47 mm above the sand, 1.2 cm/s
+2026-12-22 13:16:30 re-test FREE left, round 100: -1157 points | worst of 10 tests: lift 0.9 cm, drag 0.8 cm, drop 19 mm, balance -1 mm, arm 45 mm above the sand, 1.5 cm/s
+2026-12-22 13:26:31 re-test FREE left, round 110: -929 points | worst of 10 tests: lift 1.4 cm, drag 0.8 cm, drop 15 mm, balance -1 mm, arm 46 mm above the sand, 1.5 cm/s (the earlier best stays)
+2026-12-22 13:26:31 SAVED "walk left LONG with arm (21 Dec)" (from: FREE left, round 110): -929 points | worst of 10 tests: lift 1.4 cm, drag 0.8 cm, drop 15 mm, balance -1 mm, arm 46 mm above the sand, 1.5 cm/s
+2026-12-22 13:26:43 [right] ranking: FREE+ right -1270, FREE+ right, other -1492, FREE right -1557, FREE right, other -1909
+2026-12-22 13:26:43 [right] from FREE+ right: rounds 41-110
+2026-12-22 13:36:47 re-test FREE+ right, round 50: -958 points | worst of 10 tests: lift 1.5 cm, drag 0.9 cm, drop 20 mm, balance 2 mm, arm 38 mm above the sand, 2.3 cm/s (the earlier best stays)
+2026-12-22 14:01:48 re-test FREE+ right, round 75: -902 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 19 mm, balance 0 mm, arm 40 mm above the sand, 2.3 cm/s
+2026-12-22 14:26:46 re-test FREE+ right, round 100: -858 points | worst of 10 tests: lift 1.6 cm, drag 0.8 cm, drop 19 mm, balance -1 mm, arm 40 mm above the sand, 2.0 cm/s
+2026-12-22 14:36:44 re-test FREE+ right, round 110: -759 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 14 mm, balance 0 mm, arm 39 mm above the sand, 2.3 cm/s
+2026-12-22 14:36:45 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, round 110): -759 points | worst of 10 tests: lift 1.4 cm, drag 0.9 cm, drop 14 mm, balance 0 mm, arm 39 mm above the sand, 2.3 cm/s
+2026-12-22 14:36:45 [right] from FREE+ right, other: rounds 41-110
+2026-12-22 14:46:35 re-test FREE+ right, other, round 50: -917 points | worst of 10 tests: lift 1.3 cm, drag 0.9 cm, drop 19 mm, balance 2 mm, arm 34 mm above the sand, 2.2 cm/s
+2026-12-22 15:10:51 re-test FREE+ right, other, round 75: -808 points | worst of 10 tests: lift 1.6 cm, drag 0.8 cm, drop 17 mm, balance 1 mm, arm 40 mm above the sand, 1.8 cm/s
+2026-12-22 15:34:28 re-test FREE+ right, other, round 100: -852 points | worst of 10 tests: lift 1.6 cm, drag 1.0 cm, drop 20 mm, balance 0 mm, arm 37 mm above the sand, 2.1 cm/s
+2026-12-22 15:44:05 re-test FREE+ right, other, round 110: -801 points | worst of 10 tests: lift 1.6 cm, drag 0.8 cm, drop 17 mm, balance -1 mm, arm 40 mm above the sand, 1.9 cm/s
+2026-12-22 15:44:16 [left] ranking: FREE+ left -1489, FREE+ left, other -1043, FREE left -926, FREE left, other -1736
+2026-12-22 15:44:16 [left] from FREE left: rounds 111-310
+2026-12-22 15:58:32 re-test FREE left, round 125: -1301 points | worst of 10 tests: lift 0.9 cm, drag 0.9 cm, drop 18 mm, balance -5 mm, arm 45 mm above the sand, 1.5 cm/s
+2026-12-22 16:22:10 re-test FREE left, round 150: -1544 points | worst of 10 tests: lift 0.7 cm, drag 0.8 cm, drop 19 mm, balance -4 mm, arm 44 mm above the sand, 1.4 cm/s (the earlier best stays)
+2026-12-22 16:45:37 re-test FREE left, round 175: -940 points | worst of 10 tests: lift 1.3 cm, drag 0.9 cm, drop 13 mm, balance -1 mm, arm 46 mm above the sand, 1.5 cm/s
+2026-12-22 17:08:51 re-test FREE left, round 200: -936 points | worst of 10 tests: lift 1.2 cm, drag 0.8 cm, drop 17 mm, balance -1 mm, arm 45 mm above the sand, 1.5 cm/s
+2026-12-22 17:31:41 re-test FREE left, round 225: -1769 points | worst of 10 tests: lift 0.3 cm, drag 0.8 cm, drop 14 mm, balance -3 mm, arm 45 mm above the sand, 1.3 cm/s (the earlier best stays)
+2026-12-22 17:54:41 re-test FREE left, round 250: -1332 points | worst of 10 tests: lift 0.9 cm, drag 0.8 cm, drop 15 mm, balance -4 mm, arm 44 mm above the sand, 1.6 cm/s
+2026-12-22 18:17:43 re-test FREE left, round 275: -957 points | worst of 10 tests: lift 1.2 cm, drag 0.9 cm, drop 16 mm, balance -2 mm, arm 45 mm above the sand, 1.5 cm/s
+2026-12-22 18:41:07 re-test FREE left, round 300: -1437 points | worst of 10 tests: lift 0.8 cm, drag 0.7 cm, drop 16 mm, balance -4 mm, arm 43 mm above the sand, 1.5 cm/s
+2026-12-22 18:50:44 re-test FREE left, round 310: -1074 points | worst of 10 tests: lift 1.1 cm, drag 0.9 cm, drop 16 mm, balance -3 mm, arm 43 mm above the sand, 1.4 cm/s
+2026-12-22 18:50:54 [right] ranking: FREE+ right -1552, FREE+ right, other -1337, FREE right -1417, FREE right, other -1621
+2026-12-22 18:50:54 [right] from FREE+ right, other: rounds 111-310
+2026-12-22 19:05:26 re-test FREE+ right, other, round 125: -868 points | worst of 10 tests: lift 1.4 cm, drag 0.8 cm, drop 16 mm, balance -2 mm, arm 41 mm above the sand, 2.0 cm/s
+2026-12-22 19:29:02 re-test FREE+ right, other, round 150: -762 points | worst of 10 tests: lift 1.6 cm, drag 0.9 cm, drop 18 mm, balance 1 mm, arm 38 mm above the sand, 2.3 cm/s
+2026-12-22 19:52:52 re-test FREE+ right, other, round 175: -908 points | worst of 10 tests: lift 1.2 cm, drag 1.0 cm, drop 19 mm, balance 0 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 20:16:36 re-test FREE+ right, other, round 200: -811 points | worst of 10 tests: lift 1.3 cm, drag 0.9 cm, drop 15 mm, balance 1 mm, arm 38 mm above the sand, 2.1 cm/s
+2026-12-22 20:39:29 re-test FREE+ right, other, round 225: -680 points | worst of 10 tests: lift 1.7 cm, drag 0.9 cm, drop 14 mm, balance 1 mm, arm 41 mm above the sand, 2.3 cm/s
+2026-12-22 20:39:30 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, other, round 225): -680 points | worst of 10 tests: lift 1.7 cm, drag 0.9 cm, drop 14 mm, balance 1 mm, arm 41 mm above the sand, 2.3 cm/s
+2026-12-22 21:02:53 re-test FREE+ right, other, round 250: -659 points | worst of 10 tests: lift 1.8 cm, drag 0.9 cm, drop 14 mm, balance 0 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 21:02:53 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, other, round 250): -659 points | worst of 10 tests: lift 1.8 cm, drag 0.9 cm, drop 14 mm, balance 0 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 21:26:15 re-test FREE+ right, other, round 275: -653 points | worst of 10 tests: lift 1.8 cm, drag 0.9 cm, drop 14 mm, balance 1 mm, arm 40 mm above the sand, 2.2 cm/s (the earlier best stays)
+2026-12-22 21:26:16 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, other, round 275): -653 points | worst of 10 tests: lift 1.8 cm, drag 0.9 cm, drop 14 mm, balance 1 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 21:49:38 re-test FREE+ right, other, round 300: -1117 points | worst of 10 tests: lift 0.8 cm, drag 0.7 cm, drop 21 mm, balance -1 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 21:58:50 re-test FREE+ right, other, round 310: -1202 points | worst of 10 tests: lift 0.7 cm, drag 1.0 cm, drop 22 mm, balance 1 mm, arm 40 mm above the sand, 2.4 cm/s
+2026-12-22 21:59:33 final test, left, FREE+ left (trained): -2855 points | worst of 24 tests: lift -0.2 cm, drag 1.4 cm, drop 19 mm, balance -8 mm, arm 42 mm above the sand, 1.2 cm/s
+2026-12-22 21:59:33 final test, left, FREE+ left, other (trained): -1798 points | worst of 24 tests: lift 0.2 cm, drag 1.0 cm, drop 17 mm, balance -4 mm, arm 41 mm above the sand, 1.8 cm/s
+2026-12-22 21:59:33 final test, left, FREE left (trained): -1448 points | worst of 24 tests: lift 0.5 cm, drag 0.9 cm, drop 15 mm, balance -4 mm, arm 40 mm above the sand, 1.5 cm/s
+2026-12-22 21:59:33 final test, left, FREE left, other (trained): -1683 points | worst of 24 tests: lift 1.0 cm, drag 0.7 cm, drop 19 mm, balance -12 mm, arm 41 mm above the sand, 1.2 cm/s
+2026-12-22 21:59:33 final test, left, FREE+ left (before): -4934 points | worst of 24 tests: lift -0.5 cm, drag 1.9 cm, drop 19 mm, balance -10 mm, arm 56 mm above the sand, 0.3 cm/s
+2026-12-22 21:59:33 final test, left, FREE+ left, other (before): -6258 points | worst of 24 tests: lift -1.2 cm, drag 1.4 cm, drop 25 mm, balance -22 mm, arm 18 mm above the sand, 0.7 cm/s
+2026-12-22 21:59:33 final test, left, FREE left (before): -5844 points | worst of 24 tests: lift -0.5 cm, drag 3.2 cm, drop 28 mm, balance -13 mm, arm 48 mm above the sand, 1.5 cm/s
+2026-12-22 21:59:33 final test, left, FREE left, other (before): -6293 points | worst of 24 tests: lift -1.2 cm, drag 3.8 cm, drop 20 mm, balance -8 mm, arm 36 mm above the sand, 1.2 cm/s
+2026-12-22 21:59:33 SAVED "walk left LONG with arm (21 Dec)" (from: FREE left, round 310): -1448 points | worst of 24 tests: lift 0.5 cm, drag 0.9 cm, drop 15 mm, balance -4 mm, arm 40 mm above the sand, 1.5 cm/s
+2026-12-22 22:00:17 final test, right, FREE+ right (trained): -849 points | worst of 24 tests: lift 1.2 cm, drag 0.9 cm, drop 17 mm, balance 0 mm, arm 39 mm above the sand, 2.2 cm/s
+2026-12-22 22:00:17 final test, right, FREE+ right, other (trained): -770 points | worst of 24 tests: lift 1.6 cm, drag 1.0 cm, drop 18 mm, balance 1 mm, arm 40 mm above the sand, 2.4 cm/s
+2026-12-22 22:00:17 final test, right, FREE right (trained): -1043 points | worst of 24 tests: lift 1.5 cm, drag 1.1 cm, drop 19 mm, balance 1 mm, arm 38 mm above the sand, 1.7 cm/s
+2026-12-22 22:00:17 final test, right, FREE right, other (trained): -1082 points | worst of 24 tests: lift 1.3 cm, drag 1.0 cm, drop 23 mm, balance 1 mm, arm 40 mm above the sand, 2.2 cm/s
+2026-12-22 22:00:17 final test, right, FREE+ right (before): -2529 points | worst of 24 tests: lift -0.1 cm, drag 1.8 cm, drop 13 mm, balance -6 mm, arm 47 mm above the sand, 1.6 cm/s
+2026-12-22 22:00:17 final test, right, FREE+ right, other (before): -3209 points | worst of 24 tests: lift -0.2 cm, drag 3.1 cm, drop 12 mm, balance -5 mm, arm 57 mm above the sand, 1.3 cm/s
+2026-12-22 22:00:17 final test, right, FREE right (before): -3825 points | worst of 24 tests: lift -0.3 cm, drag 3.6 cm, drop 14 mm, balance -6 mm, arm 52 mm above the sand, 1.6 cm/s
+2026-12-22 22:00:17 final test, right, FREE right, other (before): -5798 points | worst of 24 tests: lift -0.7 cm, drag 2.8 cm, drop 20 mm, balance -9 mm, arm 55 mm above the sand, 1.0 cm/s
+2026-12-22 22:00:17 SAVED "walk right LONG with arm (21 Dec)" (from: FREE+ right, other, round 310): -770 points | worst of 24 tests: lift 1.6 cm, drag 1.0 cm, drop 18 mm, balance 1 mm, arm 40 mm above the sand, 2.4 cm/s
+2026-12-22 22:00:21 DONE after 15.7 hours of training. The walks in use did not change.

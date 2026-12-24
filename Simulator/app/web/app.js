@@ -231,7 +231,7 @@ function buildJoints() {
   const servos=robot.joints.map(j=>bittleServo(j.name));
   if(servos.every(s=>s>=0)&&new Set(servos).size===servos.length){
     $('jointControls').classList.add('composer');
-    renderJointLayout($('jointControls'),robot.joints.map((j,i)=>({servo:servos[i],label:label(j.name),title:servos[i]===0?(robot.joints.some(k=>/elbow/.test(k.name))?'Claw swing':'Head pan'):(servos[i]===3&&/elbow/.test(j.name))||servos[i]===1?'Claw elbow':servos[i]===2?'Pincer':/knee/.test(j.name)?'Knee':'Shoulder',mirrored:servos[i]===0,min:j.lower,max:j.upper,step:.1,value:robot.targets[j.name]??0,sliderId:'joint-'+j.id,numberId:'angle-'+j.id,onInput:(v,slider,number)=>setJoint(j,v,slider,number),onCommit:(v,slider,number)=>setJoint(j,v,slider,number)})));
+    renderJointLayout($('jointControls'),robot.joints.map((j,i)=>({servo:servos[i],label:label(j.name),title:/^arm-/.test(j.name)?{0:'Arm shoulder (ys, + up)',1:'Arm elbow (ye, -90 claw down)',2:'Claw finger (yc, + open)'}[servos[i]]??label(j.name):servos[i]===0?(robot.joints.some(k=>/elbow/.test(k.name))?'Claw swing':'Head pan'):(servos[i]===3&&/elbow/.test(j.name))||servos[i]===1?'Claw elbow':servos[i]===2?'Pincer':/knee/.test(j.name)?'Knee':'Shoulder',mirrored:servos[i]===0,min:j.lower,max:j.upper,step:.1,value:robot.targets[j.name]??0,sliderId:'joint-'+j.id,numberId:'angle-'+j.id,onInput:(v,slider,number)=>setJoint(j,v,slider,number),onCommit:(v,slider,number)=>setJoint(j,v,slider,number)})));
     return;
   }
   $('jointControls').classList.remove('composer');
@@ -266,6 +266,27 @@ on('undoRobotZero',async()=>{const hw=window.bittleHardware;if(!hw?.status().con
   if(!confirm('Take the last saved zero ('+last.added.map(([s,d])=>`servo ${s} ${d>0?'+':''}${d}`).join(', ')+') off the robot again?'))return;
   try{for(const [s,d] of last.added){await hw.sendCommand(`c${s} ${d>0?-1000-d:1000-d}`,'Undo robot zero');await new Promise(r=>setTimeout(r,150));}
     await hw.sendCommand('s','Undo robot zero');localStorage.setItem('crab-robot-zero',JSON.stringify(h));toast('Last zero taken off the robot.');}catch(e){toast(e.message,true);}});
+// CRAB 20 Dec: move the front-knee remount (servos 12, 13) into the robot's own calibration. The robot adds it to
+// everything it plays (also its own power-on stance), Studio's zero for those knees goes back to the pre-remount value
+// at the same moment, so the walks end exactly where they did. Pressing it again (after it was done) offers to undo.
+on('moveKneeZero',async()=>{const hw=window.bittleHardware,st=hw?.status();
+  if(!st?.connected||st.testMode)return toast('Connect the robot over Bluetooth first (not test mode).',true);
+  const info=await api('/api/crab/robot-zero-move');const plan=info.plan.filter(p=>p.add);
+  // c<servo> 1000+d adds d degrees to that servo's calibration (OpenCat reaction.h), s saves it on the robot
+  // The firmware keeps only the LAST Bluetooth command it has not handled yet (bleUart.h onWrite): the first c moves the
+  // robot into its calibration pose for about a second, so a c or s sent meanwhile overwrote the one before (20 Dec:
+  // c13 was lost). Wait long enough after every command.
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  const send=async(sign,list=plan)=>{const sent=[];try{let first=true;for(const p of list){const d=sign*p.add;await hw.sendCommand(`c${p.servo} ${d>0?1000+d:-1000+d}`,'Knee zero into robot');sent.push(p);await pause(first?2500:1200);first=false;}await hw.sendCommand('s','Knee zero into robot');await pause(1200);}catch(e){e.sent=sent;throw e;}};
+  const applied=d=>window.dispatchEvent(new CustomEvent('crab-knees',{detail:d}));
+  if(info.done){const done=info.moved.plan.filter(p=>p.add);
+    if(!confirm('The knee zero is already in the robot ('+done.map(p=>`servo ${p.servo} +${p.add}`).join(', ')+').\n\nUndo it (take it off the robot, Studio corrects again)?'))return;
+    await send(-1,done);applied(await api('/api/crab/robot-zero-move',{action:'undo'}));return toast('Knee zero taken off the robot again; Studio corrects it.');}
+  if(!plan.length)return toast('Nothing to move: the knee zero is already the pre-remount value.');
+  if(!confirm('Store the front-knee remount in the robot itself?\n\n'+plan.map(p=>`servo ${p.servo}: robot +${p.add} degrees, Studio zero ${p.typed_now} -> ${p.typed_after}`).join('\n')+'\n\nThe legs end where they do now in every walk, and the robot\'s own stances become right too.'))return;
+  try{await send(1);}catch(e){if(e.sent?.length)try{await send(-1,e.sent);}catch{}throw e;}
+  try{applied(await api('/api/crab/robot-zero-move',{action:'commit',plan:info.plan}));}catch(e){try{await send(-1);}catch{}throw e;}
+  toast('Knee zero stored in the robot. Press "Calibrate · all legs straight down" to check.');});
 on('run',async()=>{await flushPose();await command('run',{value:!state.running});});on('reset',async()=>{await command('reset');$('frameTime').value=0;});
 on('applyPhysics',async()=>{await command('settings',{gravity:Number($('gravity').value),friction:Number($('friction').value),floor:$('floorType').value,foot_pads:Number($('footPads').value),servo_give:$('servoGive').checked,fixed:$('fixed').checked,physics_hz:Number($('physicsHz').value),motion_hz:Number($('motionHz').value),direction:$('motionDirection').value});await refresh();toast('Physics settings applied.');});
 

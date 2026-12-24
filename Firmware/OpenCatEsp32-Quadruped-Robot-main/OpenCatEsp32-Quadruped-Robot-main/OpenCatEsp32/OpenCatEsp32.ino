@@ -3,6 +3,7 @@
 #define BITTLE  // Petoi 9 DOF robot dog: 1 on head + 8 on leg
 #define CRAB    // crab legs and crab walk (src/InstinctBittleESP_crab.h). Comment out to get the normal dog back.
 #define QUIET   // no beeps or melodies (comment out to get the sounds back)
+#define CRAB_ARM  // claw arm on the board: shoulder = head servo (0), elbow (1), claw (2). See src/crabArm.h. Needs CRAB.
 // #define NYBBLE  // Petoi 11 DOF robot cat: 2 on head + 1 on tail + 8 on leg
 // #define VT
 // #define CUB
@@ -102,6 +103,9 @@ void loop() {
    // playSound();
 #ifdef NEOPIXEL_PIN
   playLight();
+#endif
+#ifdef CRAB_ARM
+  crabArmUpdate();  // moves the claw arm a little each pass (src/crabArm.h)
 #endif
   reaction();
 

@@ -296,6 +296,9 @@ class Simulation:
         self.sensors = []
         self.sensor_values = {}
         self._sensor_velocities = {}
+        # CRAB 21 Dec: the moving claw arm (y commands) owns its joints, as in the firmware (crab_arm.py)
+        import crab_arm
+        self.arm = crab_arm.Arm(self) if any(j['name'] in crab_arm.SERVOS for j in self.joints) else None
         self.pose(self.targets)
         self._give = None
         if getattr(self, 'terrain', None) is not None:     # CRAB: the sand follows the new robot
@@ -315,7 +318,7 @@ class Simulation:
             entry = saved.get(name)
             if not isinstance(entry, dict):
                 merged[name] = default
-            elif 'elbow' in name and entry.get('servo') == 1:
+            elif name.startswith('claw-elbow') and entry.get('servo') == 1:
                 merged[name] = {**entry, 'servo': default['servo']}   # crab arm v5: the elbow moved to servo slot 3
             elif (not entry.get('verified') and entry.get('sign') == 1 and not entry.get('offset')
                   and entry.get('servo') == default['servo'] and default['sign'] == -1):
@@ -326,6 +329,9 @@ class Simulation:
 
     @staticmethod
     def default_servo(name):
+        arm = {'arm-shoulder-joint': 0, 'arm-elbow-joint': 1, 'arm-finger-joint': 2}   # CRAB 21 Dec: firmware CRAB_ARM
+        if name in arm:
+            return arm[name]
         if 'neck' in name:
             return 0  # OpenCat head pan (on the crab: swings the claw arm)
         if 'elbow' in name:
@@ -338,6 +344,8 @@ class Simulation:
         return -1
 
     def pose(self, values):
+        if getattr(self, 'arm', None):   # CRAB: like the robot, only y commands move the arm (and the legs during yg)
+            values = {**values, **self.arm.joint_values()}
         for j in self.joints:
             value = float(values.get(j['name'], self.targets[j['name']]))
             if not math.isfinite(value):
@@ -532,6 +540,8 @@ class Simulation:
         self.runtime_clock += dt
         self.advance_motion(dt)
         self.advance_skill(dt)
+        if getattr(self, 'arm', None) and self.arm.advance(dt):
+            self.pose({})
         for actor in self.actors.values():
             actor.runtime_clock = self.runtime_clock
             actor.running = self.running
@@ -567,6 +577,8 @@ class Simulation:
         self.clock = self.playhead = 0.
         p.resetBasePositionAndOrientation(self.robot, self.home_position, p.getQuaternionFromEuler(self.home_rotation), physicsClientId=self.client)
         p.resetBaseVelocity(self.robot, [0, 0, 0], [0, 0, 0], physicsClientId=self.client)
+        if getattr(self, 'arm', None):
+            self.arm.reset()
         self.pose(self.sample(0) if self.frames else self.targets)
         if self.terrain:
             self.terrain.reset()

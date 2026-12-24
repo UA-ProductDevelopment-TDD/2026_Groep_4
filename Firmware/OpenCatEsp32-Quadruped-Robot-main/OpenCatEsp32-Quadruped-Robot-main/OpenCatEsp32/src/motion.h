@@ -2,9 +2,20 @@
 bool pincerClosedQ = true;
 #endif
 
+#ifdef CRAB_ARM
+float crabArmJointAngle(byte i);  // crabArm.h
+bool crabArmLegsQ();
+float crabArmLegAngle(byte i);
+#endif
 void calibratedPWM(byte i, float angle, float speedRatio = 0) {
   if (PWM_NUM == 12 && WALKING_DOF == 8 && i > 3 && i < 8)  // there's no such joint in this configuration
     return;
+#ifdef CRAB_ARM
+  if (i < 3)
+    angle = crabArmJointAngle(i);  // the claw arm owns joints 0-2: skills, gaits and the gyro can't move it
+  else if (i >= 8 && crabArmLegsQ())
+    angle = crabArmLegAngle(i);    // during the grab sequence the squat owns the legs too
+#endif
   int actualServoIndex = (PWM_NUM == 12 && i > 3) ? i - 4 : i;
   angle = max(float(angleLimit[i][0]), min(float(angleLimit[i][1]), angle));
   int duty0 = calibratedZeroPosition[i] + currentAng[i] * rotationDirection[i];

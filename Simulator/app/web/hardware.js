@@ -98,6 +98,15 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
     // (servo_zero) is added; the firmware's own kzero / kcalib would use its uncorrected zero.
     if (match[1] === 'zero' || match[1] === 'calib')
       return {type: 'posture', name: match[1] === 'zero' ? 'zero pose' : 'all legs straight down', skill: [1, 0, 0, 1, ...Array(16).fill(0)], signature: 'crab-true-zero'};
+    // CRAB 20 Dec: check pose, shins vertical: every upper leg 45 degrees out from straight down, every knee bent 45 the
+    // other way (true angles, walk numbering: shoulders 8-11, knees 12-15), so all four lower legs stand straight down.
+    // Sent like a walk frame (zero, knee flip and gain added by the link). A photo of this + of 'all legs straight down'
+    // gives the zero and the gain per knee.
+    if (match[1] === 'shinv')
+      return {type: 'posture', name: 'check pose · shins vertical', skill: [1, 0, 0, 1, ...Array(8).fill(0), -45, -45, 45, 45, 45, 45, -45, -45], signature: 'crab-shins-vertical'};
+    // Same at the walks' depth: upper legs level (90 out), knees 90 back, lower legs straight down.
+    if (match[1] === 'shinvd')
+      return {type: 'posture', name: 'check pose · upper legs level', skill: [1, 0, 0, 1, ...Array(8).fill(0), -90, -90, 90, 90, 90, 90, -90, -90], signature: 'crab-shins-vertical-deep'};
     const speed = crabSpeed();
     if (!crabSkills || speed !== crabSkillsSpeed || performance.now() - crabSkillsAt > 3000) {
       try { crabSkills = await api(`/api/crab/robot-skills?speed=${speed}`); crabSkillsAt = performance.now(); crabSkillsSpeed = speed; }
@@ -110,7 +119,10 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
   // CRAB: knee servos flipped on the real robot: the link negates every knee angle it sends (Robot control → Move → Knees).
   const applyKnees = reversed => { for (const l of [link, shadow]) l.setKneeSign?.(reversed ? -1 : 1); };
   // CRAB: the real robot's straight-down zero per servo (user-data/crab-config.json), added to every angle sent.
-  const applyZero = d => { if (d && 'servo_zero' in d) for (const l of [link, shadow]) l.setZeroOffsets?.(d.servo_zero); };
+  const applyZero = d => {
+    if (d && 'servo_zero' in d) for (const l of [link, shadow]) l.setZeroOffsets?.(d.servo_zero);
+    if (d && 'servo_gain' in d) for (const l of [link, shadow]) l.setGains?.(d.servo_gain);
+  };
   window.addEventListener('crab-knees', event => { applyKnees(event.detail?.knees_reversed); applyZero(event.detail); });
   api('/api/crab/config').then(d => { applyKnees(d.knees_reversed); applyZero(d); }).catch(() => {});
   async function robotPress(command, origin = '') {
@@ -159,7 +171,7 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
     lastFeedbackAt = now;
     const map = getMapping(), pose = {};
     for (const [joint, m] of Object.entries(map))
-      if (Number.isInteger(m.servo) && m.servo >= 0 && m.servo < 16) pose[joint] = (detail.angles[m.servo] - Number(m.offset || 0)) / (m.sign || 1);
+      if (Number.isInteger(m.servo) && m.servo >= 0 && m.servo < 16 && !joint.startsWith('arm-')) pose[joint] = (detail.angles[m.servo] - Number(m.offset || 0)) / (m.sign || 1);
     if (Object.keys(pose).length) api('/api/command', {action: 'pose', pose}).catch(() => {});
   });
 
@@ -167,6 +179,13 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
   const pendingServos = new Map(); let servoTimer = null;
   function mirrorServos(entries) {
     if (!robot()) return;
+    // CRAB 21 Dec: the arm (servos 0-2) only listens to y commands on the robot (firmware CRAB_ARM)
+    entries = entries.filter(([servo, angle]) => {
+      if (servo > 2) return true;
+      robot()?.sendCommand(`y${'sec'[servo]} ${Math.round(servo === 2 ? angle / 0.8 : servo === 1 ? angle * 95 / 90 : angle)}`, 'Joint sliders').catch(error => toast(error.message, true));
+      return false;
+    });
+    if (!entries.length) return;
     entries.forEach(([servo, angle]) => pendingServos.set(servo, angle));
     if (servoTimer) return;
     servoTimer = setTimeout(async () => {
@@ -202,7 +221,9 @@ export function initHardware({api, toast, getModel, getMapping, refresh}) {
   $('exportSequence').onclick = () => exportSequence().catch(error => toast(error.message, true));
   $('clearSequence').onclick = () => { sequence = []; renderLibrary(); };
   $('runSequence').onclick = () => runSelected().catch(error => toast(error.message, true));
-  const stopIfBusy = () => { if (link.status().busy) link.stop().catch(error => toast(error.message, true)); };
+  // CRAB 20 Dec: stop with Studio's own balance pose (straight-down zero added), not the firmware's kbalance: that one
+  // does not know the remounted front knees and put them ~40 degrees too bent whenever this page was hidden mid-walk.
+  const stopIfBusy = () => { if (link.status().busy) control.stop().catch(error => toast(error.message, true)); };
   $('hardwareDialog').addEventListener('close', stopIfBusy); document.addEventListener('visibilitychange', () => { if (document.hidden) stopIfBusy(); }); window.addEventListener('pagehide', () => link.cleanup());
 
   // Serial monitor: a floating window that opens when a robot connects (Window → Serial monitor reopens it).

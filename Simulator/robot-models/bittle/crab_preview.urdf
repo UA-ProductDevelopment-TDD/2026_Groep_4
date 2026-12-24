@@ -282,7 +282,7 @@
       <parent link="base-frame-link" />
       <child link="left-back-shoulder-link" />
       <axis xyz="0 0 1.0" />
-      <limit lower="-2.18166" upper="2.18166" effort="0.35" velocity="6.1087" />
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="6.1087" />
     </joint>
 
     <joint name="left-front-knee-joint" type="revolute">
@@ -298,7 +298,7 @@
       <parent link="base-frame-link" />
       <child link="left-front-shoulder-link" />
       <axis xyz="0 0 1.0" />
-      <limit lower="-2.18166" upper="2.18166" effort="0.35" velocity="6.1087" />
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="6.1087" />
     </joint>
 
     <joint name="mainboard_joint" type="fixed">
@@ -320,7 +320,7 @@
       <parent link="base-frame-link" />
       <child link="right-back-shoulder-link" />
       <axis xyz="0 0 1.0" />
-      <limit lower="-2.18166" upper="2.18166" effort="0.35" velocity="6.1087" />
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="6.1087" />
     </joint>
 
     <joint name="right-front-knee-joint" type="revolute">
@@ -336,7 +336,7 @@
       <parent link="base-frame-link" />
       <child link="right-front-shoulder-link" />
       <axis xyz="0 0 1.0" />
-      <limit lower="-2.18166" upper="2.18166" effort="0.35" velocity="6.1087" />
+      <limit lower="-2.61799" upper="2.61799" effort="0.35" velocity="6.1087" />
     </joint>
 
     

@@ -57,9 +57,14 @@ class Context:
         return Rate(hz)
 
     # Crab Studio: preview crabs (light copies of the robot, no physics) for the trainer's 3D preview.
-    def crowd_setup(self, positions):
-        """Place one preview crab at each [x, y]; returns the joint order used by crowd()."""
-        return rpc('crowd_setup', positions=positions)
+    def crowd_setup(self, positions, model=None):
+        """Place one preview crab at each [x, y]; returns the joint order used by crowd().
+        model: the robot file the training simulates (21 Dec: found by itself from the trainer's crab_lab), so the
+        preview draws exactly that crab, also when the Studio itself is set to another arm."""
+        lab = sys.modules.get('crab_lab')
+        if model is None and lab is not None:
+            model = lab.model_path(lab.CLAW).name
+        return rpc('crowd_setup', positions=positions, model=model)
 
     def crowd(self, poses):
         """poses: {'main' or 'try-N': [x, y, z, qx, qy, qz, qw, joint angles in degrees...]}."""

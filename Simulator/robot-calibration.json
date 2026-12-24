@@ -1,7 +1,9 @@
 {
-  "_note": "Noam's Bittle X crab, measured 17 Dec 2026. servo_zero: Joints-panel angle (crab names: front right 8/12, back right 9/13, back left 10/14, front left 11/15) that puts each real leg straight down; Studio adds it to every angle it sends. user-data/crab-config.json overrides these. Restart Studio after a change.",
-  "servo_zero": {"8": 8, "12": -7, "9": -12, "13": 4, "10": 6, "14": -3, "11": -4, "15": 3},
+  "_note": "The team's Bittle X crab. Measured 17 Dec 2026, updated 24 Dec 2026 to the values in Milan's Studio (knees 12 and 13 remounted 20 Dec, then corrected from video; 40 degrees of the remount is stored in the robot itself, so do not add it here). servo_zero: Joints-panel angle (crab names: front right 8/12, back right 9/13, back left 10/14, front left 11/15) that puts each real leg straight down; Studio adds it to every angle it sends. user-data/crab-config.json overrides these. Restart Studio after a change.",
+  "servo_zero": {"8": 8, "12": -15, "9": -12, "13": 10, "10": 6, "14": -3, "11": -4, "15": 3},
   "servo_zero_enabled": true,
-  "knee_limit": 120,
-  "feet": "v3d4"
+  "knee_limit": 140,
+  "feet": "v3d4",
+  "foot_pads": 25.75,
+  "arm_model": "arm"
 }

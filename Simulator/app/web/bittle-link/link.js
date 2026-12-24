@@ -46,8 +46,12 @@ export function createLink() {
   // angle it reads back has it taken off again, so the Studio, the simulator and the trainer all think in true angles.
   let zero = {};
   const zeroOf = servo => Number(zero[Number(servo)]) || 0;
-  const mapAngle = (servo, angle) => KNEES.has(Number(servo)) ? Math.round(kneeSign * (angle + zeroOf(servo))) : Number(servo) === PINCER ? Math.round(PINCER_GEAR * angle) : Math.round(angle + zeroOf(servo));
-  const unmapAngle = (servo, angle) => KNEES.has(Number(servo)) ? kneeSign * angle - zeroOf(servo) : Number(servo) === PINCER ? angle / PINCER_GEAR : angle - zeroOf(servo);
+  // CRAB 20 Dec: optional gain per leg servo (crab-config.json "servo_gain", default 1.0 = off): sent angle = true angle
+  // x gain + zero, the same for walks, postures and the Joints panel (all go through mapAngle / mapSkill below).
+  let gain = {};
+  const gainOf = servo => Number(gain[Number(servo)]) || 1;
+  const mapAngle = (servo, angle) => KNEES.has(Number(servo)) ? Math.round(kneeSign * (angle * gainOf(servo) + zeroOf(servo))) : Number(servo) === PINCER ? Math.round(PINCER_GEAR * angle) : Math.round(angle * gainOf(servo) + zeroOf(servo));
+  const unmapAngle = (servo, angle) => KNEES.has(Number(servo)) ? (kneeSign * angle - zeroOf(servo)) / gainOf(servo) : Number(servo) === PINCER ? angle / PINCER_GEAR : (angle - zeroOf(servo)) / gainOf(servo);
   function mapSkill(values) {             // an OpenCat skill array (K packet): negate the knee columns, gear the pincer
     const v = values.slice(), n = v[0];
     let head, width, knees, count, pincer = -1;
@@ -60,8 +64,8 @@ export function createLink() {
     const ratio = Number(v[3]) > 1 ? Number(v[3]) : 1, base = width === 8 ? 8 : width === 12 ? 4 : 0;
     for (let f = 0; f < count; f++) {
       for (let col = 0; col < width; col++) {   // straight-down zero first (in stored units: angle ratio 2 halves it)
-        const z = zeroOf(base + col);
-        if (z && base + col !== PINCER) v[head + f * width + col] = Math.round(v[head + f * width + col] + z / ratio);
+        const z = zeroOf(base + col), g = gainOf(base + col);
+        if ((z || g !== 1) && base + col !== PINCER) v[head + f * width + col] = Math.round(v[head + f * width + col] * g + z / ratio);
       }
       if (kneeSign !== 1) for (const k of knees) v[head + f * width + k] = -v[head + f * width + k];
       if (pincer >= 0) v[head + f * width + pincer] = Math.round(PINCER_GEAR * v[head + f * width + pincer]);
@@ -81,6 +85,12 @@ export function createLink() {
     if (JSON.stringify(next) !== JSON.stringify(zero)) { zero = next; uploadedSignature = ''; }
   }
   const zeroOffsets = () => ({...zero});
+  function setGains(map) {
+    const next = {};
+    for (const [servo, g] of Object.entries(map || {})) if (Number(g) >= 0.5 && Number(g) <= 1.5 && Number(g) !== 1 && Number(servo) >= 8 && Number(servo) <= 15) next[Number(servo)] = Number(g);
+    if (JSON.stringify(next) !== JSON.stringify(gain)) { gain = next; uploadedSignature = ''; }
+  }
+  const gains = () => ({...gain});
   function setKneeSign(sign) { const next = sign < 0 ? -1 : 1; if (next !== kneeSign) { kneeSign = next; uploadedSignature = ''; } }
   let randomMind = null;  // whether the robot's random behaviours are on, as its last answer to z said (Z on, z off)
   // Custom skills play either streamed (frames sent as binary I packets, starts at once) or uploaded (one K packet).
@@ -116,7 +126,30 @@ export function createLink() {
     }
   }
   function received(event) { receivedText(new TextDecoder().decode(event.target.value)); }
-  function lost() { epoch++; connected = busy = false; log('INFO', 'Bluetooth connection lost'); setState('Connection lost'); }
+  function lost() {
+    epoch++; connected = busy = false; log('INFO', 'Bluetooth connection lost'); setState('Connection lost');
+    if (mode === 'ble' && device && !closing) reconnect(device);
+  }
+  // CRAB: the Bluetooth link drops now and then (a power dip when the servos start, the robot resetting, distance). The
+  // robot chosen once can be reconnected without the device picker: try a few times before giving up, so a command sent
+  // a moment later does not end in "GATT Server is disconnected".
+  async function reconnect(dev) {
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 600 * attempt));
+      if (device !== dev || closing || connected) return;
+      try {
+        setState(`Reconnecting · try ${attempt}`);
+        const server = await dev.gatt.connect(); const service = await server.getPrimaryService(SERVICE);
+        notifications?.removeEventListener('characteristicvaluechanged', received);
+        characteristic = await service.getCharacteristic(RX); notifications = await service.getCharacteristic(TX);
+        notifications.addEventListener('characteristicvaluechanged', received); await notifications.startNotifications();
+        connected = true; uploadedSignature = ''; log('INFO', `BLE reconnected: ${dev.name || 'Bittle'}`); setState('Connected · ble');
+        await slowGaits();
+        return;
+      } catch (error) { log('INFO', `Reconnect ${attempt} failed: ${error.message}`); }
+    }
+    setState('Connection lost · press Connect');
+  }
   async function readSerial() {
     const decoder = new TextDecoder();
     try { while (reader) { const {value, done} = await reader.read(); if (done) break; receivedText(decoder.decode(value, {stream: true})); } }
@@ -266,7 +299,7 @@ export function createLink() {
   async function sendSkill(entry, name = 'Custom skill', origin = name) {
     guard();
     if (playbackMode === 'stream') { streamSkill(entry, name, origin); return; }
-    if (entry.type === 'gait') await gaitTiming();
+    if (entry.type === 'gait') await gaitTiming(entry);
     const {skill, signature} = entry;
     if (signature && uploadedSignature === signature) { await sendCommand('T', origin); log('INFO', `${name} recalled instantly with T`); }
     else { await uploadSkill(skill, name, origin); uploadedSignature = signature || ''; log('INFO', `${name} stored as the firmware's T skill`); }
@@ -331,7 +364,7 @@ export function createLink() {
   async function playFirmware(entry, name, origin = name) {
     guard(); epoch++; cancelStream(); busy = false;
     const {skill, signature} = entry;
-    if (entry.type === 'gait') await gaitTiming();
+    if (entry.type === 'gait') await gaitTiming(entry);
     if (signature && uploadedSignature === signature) await sendCommand('T', origin);
     else { await uploadSkill(skill, name, origin); uploadedSignature = signature || ''; }
     busy = entry.type === 'gait';
@@ -350,17 +383,24 @@ export function createLink() {
   async function slowGaits() {
     if (mode === 'test') return;
     for (let i = 0; i < 30; i++) { await sendCommand(',', 'Gait timing (runDelay 20)'); await sleep(60); }
-    timingAt = performance.now();
+    timingAt = performance.now(); frameMs = 24;
     log('INFO', 'Gait timing set: one frame per 24 ms');
   }
   // CRAB: before every gait, make sure the firmware still plays it at 24 ms per frame with its dog reactions off.
   // A power dip resets the board: it then plays gaits at 11 ms per frame (twice as fast) and answers every bump with a
   // dog move (wkL, rc, 'lifted'...). gb turns the reactions off (and sets runDelay to 8), 12 x ',' brings it to 20.
   // Done again when the last time is more than 4 s ago (a quick series of gaits, like the sweep, is not slowed).
-  async function gaitTiming() {
-    if (mode === 'test' || performance.now() - timingAt < 4000) return;
+  // CRAB: a v2 walk may carry frame_ms (e.g. 48): then ',<frame_ms - 3>' sets the firmware's runDelay exactly. Only the
+  // crab firmware with ',N' (reaction.h, 18 Dec) understands that; Petoi's reads it as one ',' (+1 ms). Walks without
+  // frame_ms keep the 24 ms timing as before.
+  let frameMs = 24;
+  async function gaitTiming(entry = {}) {
+    const wanted = Number(entry.frame_ms) || 24;
+    if (mode === 'test' || (performance.now() - timingAt < 4000 && wanted === frameMs)) return;
     await sendCommand('gb', 'Gait timing: gyro reactions off');
-    for (let i = 0; i < 12; i++) { await sendCommand(',', 'Gait timing (runDelay 20)'); await sleep(40); }
+    if (wanted !== 24) { await sendCommand(`,${wanted - 3}`, `Gait timing (${wanted} ms per frame)`); await sleep(60); }
+    else for (let i = 0; i < 12; i++) { await sendCommand(',', 'Gait timing (runDelay 20)'); await sleep(40); }
+    frameMs = wanted;
     timingAt = performance.now();
   }
 
@@ -418,7 +458,7 @@ export function createLink() {
 
   Object.assign(events, {
     status, connect, disconnect, cleanup, sendCommand, sendPose, uploadSkill, sendSkill, runSkill,
-    press, stop, stopWith, playFirmware, setKneeSign, setZeroOffsets, zeroOffsets, setDeveloperMode, runSequence, addZeroOffsets,
+    press, stop, stopWith, playFirmware, setKneeSign, setZeroOffsets, zeroOffsets, setGains, gains, setDeveloperMode, runSequence, addZeroOffsets,
     markBusy(value, text) { busy = !!value; setState(text); },
     cancelStream,
   });

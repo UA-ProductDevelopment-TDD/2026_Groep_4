@@ -10,6 +10,7 @@ import sys
 import threading
 import time
 import uuid
+from pathlib import Path
 
 import pybullet as p
 
@@ -44,6 +45,8 @@ class ScriptRunner:
         self.jobs = {}
         self.logs = deque(maxlen=500)
         self.sequence = 0
+        self.studio_robot = None      # the Studio's own robot while a training shows its model (crowd_setup)
+        self.crowd_joints = None      # joint order of the poses the training sends
 
     def log(self, job, message):
         with self.lock:
@@ -269,6 +272,15 @@ class ScriptRunner:
             self.clear_crowd()
             import crab_lab
             model = crab_lab.model_path(crab_lab.claw_fitted(), preview=True)
+            if args.get('model'):                            # 21 Dec: the very robot file the training simulates
+                name = Path(str(args['model'])).name
+                own = crab_lab.MODELS / name
+                if not name.endswith('.urdf') or not own.is_file():
+                    raise ValueError('Unknown training robot: ' + name)
+                self.show_training_robot(own)
+                light = own.with_name(name.replace('bittle_', 'crab_preview_', 1))
+                model = light if light.is_file() else own
+            self.crowd_joints = [j['name'] for j in self.sim.joints]
             xml = model.read_text(encoding='utf-8')
             directory = asset_url(model.parent / 'placeholder').rsplit('/', 1)[0]
             for k, (x, y) in enumerate(positions, 1):
@@ -285,13 +297,54 @@ class ScriptRunner:
                 continue
             p.resetBasePositionAndOrientation(robot.robot, values[:3], values[3:7], physicsClientId=self.sim.client)
             p.resetBaseVelocity(robot.robot, [0, 0, 0], [0, 0, 0], physicsClientId=self.sim.client)
-            for joint, angle in zip(robot.joints, values[7:]):
+            given = dict(zip(self.crowd_joints or [j['name'] for j in robot.joints], values[7:]))
+            for joint in robot.joints:                       # by name: another arm model has other joints
+                if joint['name'] not in given:
+                    continue
+                angle = given[joint['name']]
                 p.resetJointState(robot.robot, joint['id'], math.radians(angle), physicsClientId=self.sim.client)
                 robot.targets[joint['name']] = float(angle)
         return None
 
+    def swap_robot(self, xml, directory):
+        """Another model for the main robot; its place, timeline, pose, Servo setup and sensors stay."""
+        sim = self.sim
+        frames, targets, mapping, sensors = sim.frames, sim.targets.copy(), sim.mapping, list(sim.sensors)
+        sim.load_robot(xml, directory)
+        sim.frames, sim.mapping = frames, sim.merge_mapping(mapping)
+        sim.pose({k: v for k, v in targets.items() if k in sim.targets})
+        for sensor in sensors:
+            if sensor.get('link') in sim.links:
+                sim.add_sensor(sensor)
+
+    def show_training_robot(self, model):
+        """The main robot becomes the training's robot until clear_crowd (end, stop or crash of the script)."""
+        from engine import expand_robot_xml
+        sim, xml = self.sim, model.read_text(encoding='utf-8')
+        if sim.xml in (xml, expand_robot_xml(xml, model.parent)):
+            return
+        own = {'xml': sim.xml, 'directory': sim.directory, 'targets': sim.targets.copy(), 'mapping': sim.mapping,
+               'sensors': list(sim.sensors), 'arm': list(sim.arm.ang) if getattr(sim, 'arm', None) else None}
+        self.swap_robot(xml, model.parent)
+        self.studio_robot = {**own, 'shown': sim.xml}
+
+    def restore_robot(self):
+        own, self.studio_robot, self.crowd_joints = self.studio_robot, None, None
+        sim = self.sim
+        if not own or sim.xml != own['shown']:               # nothing swapped, or the user chose another robot since
+            return
+        self.swap_robot(own['xml'], own['directory'])
+        sim.mapping = sim.merge_mapping(own['mapping'])
+        if own['arm'] and getattr(sim, 'arm', None):
+            sim.arm.ang = own['arm']
+        sim.pose(own['targets'])
+        for sensor in own['sensors']:
+            if sensor.get('id') not in {s.get('id') for s in sim.sensors} and sensor.get('link') in sim.links:
+                sim.add_sensor(sensor)
+
     def clear_crowd(self):
         with self.sim.lock:
+            self.restore_robot()
             for key in [k for k in self.sim.actors if k.startswith('try-')]:
                 actor = self.sim.actors.pop(key)
                 p.removeBody(actor.robot, physicsClientId=self.sim.client)

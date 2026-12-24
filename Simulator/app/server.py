@@ -203,6 +203,9 @@ def command(body: dict):
         elif action == 'reset':
             sim.reset()
         elif action == 'pose':
+            # CRAB 21 Dec: an arm joint slider sets the arm itself (poses of the whole robot, e.g. zero, leave it alone)
+            if getattr(robot, 'arm', None) and body['pose'] and all(k.startswith('arm-') for k in body['pose']):
+                robot.arm.slider(body['pose'])
             robot.pose(body['pose'])
         elif action == 'seek':
             robot.playing = False
@@ -522,6 +525,11 @@ def simulate_skill(body: dict):
                 robot.frames = original
             plan = skills.motion_plan(item['name'], poses, step, item['motion_type'] == 'gait')
             robot.last_custom_plan = plan  # replayed by T, like the firmware's last uploaded skill
+        elif str(body.get('command', '')).strip().startswith('y') and getattr(robot, 'arm', None):
+            # CRAB 21 Dec: claw arm command (yg grab, yz rest, ys/ye/yc ...), as the firmware's token 'y'. Like on the
+            # robot it does not stop a running walk.
+            reply = robot.arm.command(str(body['command']).strip()[1:])
+            return {'simulated': True, 'name': reply or 'arm', 'loop': False, 'arm': robot.arm.state()}
         elif str(body.get('command', '')).strip() == 'T':
             plan = getattr(robot, 'last_custom_plan', None)
         else:
@@ -687,7 +695,7 @@ def crab_load_model(claw):
         return False
     frames, targets, mapping, sensors = sim.frames, sim.targets.copy(), sim.mapping, list(sim.sensors)
     sim.load_robot(xml, model.parent)
-    sim.frames, sim.mapping = frames, mapping
+    sim.frames, sim.mapping = frames, sim.merge_mapping(mapping)   # new joints (the moving arm) get their servo
     sim.pose({k: v for k, v in targets.items() if k in {j['name'] for j in sim.joints}})
     for sensor in sensors:
         if sensor.get('link') in sim.links:
@@ -702,12 +710,40 @@ def crab_config():
     results = crab_lab.load_results(claw)
     cfg = crab_lab._config()
     return {'claw': claw, 'knees_reversed': crab_lab.knees_reversed(),
+            # 20 Dec: the arm as weight in the simulator only (no change to the walks or the results file)
+            'arm_model': crab_lab.arm_model(), 'arm_models': crab_lab.ARM_MODELS,
             'learned': sorted(k for k, v in results.get('gaits', {}).items() if v.get('learned')),
             # real-robot straight-down zero: degrees the Studio adds per servo to every angle it sends (servo numbers,
             # before the knee flip); servo_zero_typed = as typed in the Joints panel (user-data/crab-config.json)
             'servo_zero': {str(k): v for k, v in crab_lab.servo_zero().items()},
             'servo_zero_enabled': bool(cfg.get('servo_zero_enabled', True)),
-            'servo_zero_typed': cfg.get('servo_zero') or {}}
+            'servo_zero_typed': cfg.get('servo_zero') or {},
+            # optional gain per servo (servo numbers, default 1.0): sent angle = true angle x gain + zero. Not set = off.
+            'servo_gain': {str(k): float(v) for k, v in (cfg.get('servo_gain') or {}).items()
+                           if str(k).isdigit() and 8 <= int(k) <= 15 and 0.5 <= float(v) <= 1.5}}
+
+
+@app.get('/api/crab/robot-zero-move')
+def crab_robot_zero_move():
+    """Plan for moving the front-knee remount (12, 13) into the robot's own calibration (see crab_lab)."""
+    import crab_lab
+    return crab_lab.robot_zero_move_plan()
+
+
+@app.post('/api/crab/robot-zero-move')
+def crab_robot_zero_move_set(body: dict):
+    """{action: 'commit', plan} once the robot saved it, {action: 'undo'} once the robot took it off again."""
+    import crab_lab
+    try:
+        if body.get('action') == 'commit':
+            result = crab_lab.robot_zero_move_commit(body.get('plan') or [])
+        elif body.get('action') == 'undo':
+            result = crab_lab.robot_zero_move_undo()
+        else:
+            raise HTTPException(400, 'action must be commit or undo')
+    except ValueError as error:
+        raise HTTPException(409, str(error))
+    return {**result, **crab_config()}
 
 
 @app.post('/api/crab/config')
@@ -715,6 +751,16 @@ def set_crab_config(body: dict):
     """Claw fitted or not: switches the model in the simulator, the learned gaits (Move pad, Functions, what is sent
     to the robot) and the Arduino crab file to that setting."""
     import crab_lab
+    if 'arm_model' in body and 'claw' not in body:           # arm weight (20 Dec): simulator model and 3D view only;
+        value = str(body.get('arm_model') or '')             # the walks in use, results file and Arduino file stay
+        if value not in crab_lab.ARM_MODELS:
+            raise HTTPException(400, 'arm_model must be one of ' + ', '.join(repr(k) for k in crab_lab.ARM_MODELS))
+        runner.ensure_idle()
+        crab_lab._save_config(arm_model=value)
+        with sim.lock:
+            crab_load_model(crab_lab.claw_fitted())
+            model = sim.model()
+        return {**crab_config(), 'model': model}
     if 'knees_reversed' in body and 'claw' not in body:      # knee direction only: no model or gait change
         crab_lab.set_knees_reversed(bool(body['knees_reversed']))
         claw = crab_lab.claw_fitted()
