@@ -1,9 +1,9 @@
-# Crab cover v2 and hermit crab shell v3
+# Crab cover v2 and hermit crab shell v4
 
 | Part | Print file (mm) | Simulation file (m) |
 |---|---|---|
 | Cover with eyes | `hardware/Crab parts/print/crab_cover_v2.stl` | `Simulator/robot-models/bittle/crab/crab_cover_v2.stl` |
-| Shell | `hardware/Crab parts/print/hermit_shell_v3.stl` | `Simulator/robot-models/bittle/crab/hermit_shell_v3.stl` |
+| Shell | `hardware/Crab parts/print/hermit_shell_v4.stl` | `Simulator/robot-models/bittle/crab/hermit_shell_v4.stl` |
 
 The print files are turned the way they should be printed. The simulation files are the same parts with fewer triangles, placed where they sit on the robot. They use the same origin as `crab_shell.stl`, so a link fixed to `cover-link` needs no offset.
 
@@ -19,12 +19,12 @@ The cover replaces the old crab cover: take out the visuals and mass of `crab-sh
 <joint name="crab-cover-v2-joint" type="fixed">
   <origin xyz="0 0 0" rpy="0 0 0"/><parent link="cover-link"/><child link="crab-cover-v2-link"/>
 </joint>
-<link name="hermit-shell-v3-link">
-  <inertial><origin xyz="0.05807 -0.00230 0.02331" rpy="0 0 0"/><mass value="0.0539"/><inertia ixx="0.0000838" iyy="0.0000625" izz="0.0000902" ixy="0.0000004" iyz="-0.0000002" ixz="0.0000050"/></inertial>
-  <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="crab/hermit_shell_v3.stl" scale="1 1 1"/></geometry><material name="hermit-brown"><color rgba="0.84 0.59 0.38 1"/></material></visual>
+<link name="hermit-shell-v4-link">
+  <inertial><origin xyz="0.05843 -0.00300 0.02226" rpy="0 0 0"/><mass value="0.0555"/><inertia ixx="0.0000869" iyy="0.0000665" izz="0.0000910" ixy="-0.0000006" iyz="-0.0000010" ixz="0.0000039"/></inertial>
+  <visual><origin xyz="0 0 0" rpy="0 0 0"/><geometry><mesh filename="crab/hermit_shell_v4.stl" scale="1 1 1"/></geometry><material name="hermit-brown"><color rgba="0.84 0.59 0.38 1"/></material></visual>
 </link>
-<joint name="hermit-shell-v3-joint" type="fixed">
-  <origin xyz="0 0 0" rpy="0 0 0"/><parent link="cover-link"/><child link="hermit-shell-v3-link"/>
+<joint name="hermit-shell-v4-joint" type="fixed">
+  <origin xyz="0 0 0" rpy="0 0 0"/><parent link="cover-link"/><child link="hermit-shell-v4-link"/>
 </joint>
 ```
 
@@ -37,17 +37,17 @@ Four magnets of 25 x 8 x 1 mm, two on each side: one in the cover and one in the
 
 ## Checked in CAD only
 
-No overlap with the body, the arm or the legs, including the crab walks on main of 24 December. The legs stay at least 6.7 mm from the shell. Not tested on a real print yet: the clips, the magnet hold and walking with the extra weight.
+No overlap with the body, the arm or the legs, including the crab walks on main of 24 December. The legs stay at least 6.5 mm from the shell. Not tested on a real print yet: the clips, the magnet hold and walking with the extra weight.
 
-## Shell v3 compared with v2
+## Shell v4 compared with v2
 
-Made smaller because the walking retraining failed with v2 (27 December). The cover is unchanged, so v3 fits the same magnets.
+Made smaller because the walking retraining failed with v2 (27 December). The cover is unchanged, so v4 fits the same magnets. v4 is v3 with a rounder spiral.
 
-| | v2 | v3 |
+| | v2 | v4 |
 |---|---|---|
-| Length x height | 121 x 103 mm | 94 x 79 mm |
-| Weight in PLA | 79 g | 54 g |
-| Centre of mass behind the body centre | 70 mm | 58 mm |
-| Lowest point (body frame) | -16 mm | -2 mm |
-| Hole seen from above | 9.1 cm2 | 11.6 cm2 |
-| Room for butts behind the cover's tail | 75 cm3 | 26 cm3 |
+| Length x height | 121 x 103 mm | 96 x 85 mm |
+| Weight in PLA | 79 g | 56 g |
+| Centre of mass behind the body centre | 70 mm | 59 mm |
+| Lowest point (body frame) | -16 mm | -7 mm |
+| Hole seen from above | 9.1 cm2 | 10.7 cm2 |
+| Room for butts behind the cover's tail | 75 cm3 | 31 cm3 |
