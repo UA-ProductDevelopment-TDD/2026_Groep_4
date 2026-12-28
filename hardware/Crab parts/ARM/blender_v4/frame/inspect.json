@@ -1,0 +1,441 @@
+[
+{
+"n": "arm__Open_CASCADE_STEP_translator_7_9_1_1",
+"v": 263,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-65.5,
+-10.3,
+-5.5
+],
+"hi": [
+-39.6,
+22.3,
+13.3
+]
+},
+{
+"n": "arm__Open_CASCADE_STEP_translator_7_9_1_2",
+"v": 521,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-68.2,
+-2.5,
+4.0
+],
+"hi": [
+-59.5,
+2.5,
+11.1
+]
+},
+{
+"n": "arm__Open_CASCADE_STEP_translator_7_9_1_3",
+"v": 8,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-49.2,
+-8.1,
+-0.1
+],
+"hi": [
+-46.4,
+-6.1,
+4.7
+]
+},
+{
+"n": "arm__Plate_A",
+"v": 730,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-63.1,
+73.9,
+12.9
+],
+"hi": [
+10.0,
+79.9,
+35.9
+]
+},
+{
+"n": "arm__Plate_B",
+"v": 752,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-69.1,
+-13.3,
+-5.6
+],
+"hi": [
+-50.0,
+79.9,
+39.4
+]
+},
+{
+"n": "body__Battery_spacer_body",
+"v": 824,
+"hide": false,
+"hr": false,
+"par": null,
+"mods": [],
+"lo": [
+-9.0,
+-28.5,
+-3.9
+],
+"hi": [
+9.0,
+28.5,
+2.6
+]
+},
+{
+"n": "body__Motor_hub_0",
+"v": 499,
+"hide": false,
+"hr": false,
+"par": null,
+"mods": [],
+"lo": [
+-8.6,
+34.2,
+-9.7
+],
+"hi": [
+8.6,
+68.1,
+35.5
+]
+},
+{
+"n": "body__Motor_hub_1",
+"v": 152,
+"hide": false,
+"hr": false,
+"par": null,
+"mods": [],
+"lo": [
+-11.0,
+36.0,
+-1.2
+],
+"hi": [
+11.0,
+46.8,
+0.2
+]
+},
+{
+"n": "body__servo_P2S_reference_not_printed",
+"v": 457,
+"hide": false,
+"hr": false,
+"par": null,
+"mods": [],
+"lo": [
+-6.2,
+50.1,
+0.3
+],
+"hi": [
+6.2,
+77.3,
+33.6
+]
+},
+{
+"n": "claw__claw_frame",
+"v": 1322,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-84.7,
+-39.1,
+-12.6
+],
+"hi": [
+-59.1,
+26.7,
+27.4
+]
+},
+{
+"n": "claw__moving_finger",
+"v": 1952,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-81.5,
+-39.1,
+-7.6
+],
+"hi": [
+-65.6,
+-0.5,
+11.5
+]
+},
+{
+"n": "claw__Open_CASCADE_STEP_translator_7_9_5_1",
+"v": 263,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-83.8,
+1.5,
+-10.0
+],
+"hi": [
+-62.2,
+24.7,
+24.7
+]
+},
+{
+"n": "claw__Open_CASCADE_STEP_translator_7_9_5_2",
+"v": 521,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-77.4,
+-2.5,
+-0.8
+],
+"hi": [
+-72.4,
+5.0,
+4.2
+]
+},
+{
+"n": "claw__Open_CASCADE_STEP_translator_7_9_5_3",
+"v": 8,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-79.5,
+17.4,
+-6.7
+],
+"hi": [
+-74.6,
+18.9,
+-3.4
+]
+},
+{
+"n": "claw__pinion",
+"v": 5449,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-81.5,
+-3.7,
+-5.0
+],
+"hi": [
+-68.2,
+1.4,
+8.3
+]
+},
+{
+"n": "claw__pivot_cap",
+"v": 328,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-82.5,
+-13.0,
+-1.1
+],
+"hi": [
+-78.5,
+-3.8,
+8.0
+]
+},
+{
+"n": "claw__servo_strap",
+"v": 200,
+"hide": true,
+"hr": true,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-86.2,
+11.0,
+-7.9
+],
+"hi": [
+-73.5,
+17.0,
+27.1
+]
+},
+{
+"n": "claw__sock_fixed",
+"v": 7507,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-76.6,
+-47.7,
+8.4
+],
+"hi": [
+-61.2,
+-14.7,
+25.6
+]
+},
+{
+"n": "claw__sock_moving",
+"v": 7543,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-81.2,
+-47.7,
+-5.7
+],
+"hi": [
+-65.8,
+-14.7,
+11.4
+]
+},
+{
+"n": "ELBOW axis frame",
+"t": "EMPTY",
+"par": "SHOULDER pivot (rotate Z)"
+},
+{
+"n": "ELBOW pivot (rotate Z)",
+"t": "EMPTY",
+"par": "ELBOW axis frame"
+},
+{
+"n": "RENDER cam",
+"t": "CAMERA",
+"par": null
+},
+{
+"n": "SHELL claw",
+"v": 154418,
+"hide": false,
+"hr": false,
+"par": "ELBOW pivot (rotate Z)",
+"mods": [],
+"lo": [
+-86.5,
+-24.0,
+-14.8
+],
+"hi": [
+-57.7,
+33.6,
+31.7
+]
+},
+{
+"n": "SHELL forearm",
+"v": 413694,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-78.9,
+19.8,
+-6.4
+],
+"hi": [
+-27.1,
+88.6,
+44.2
+]
+},
+{
+"n": "SHELL forearm MILAN sculpt",
+"v": 262198,
+"hide": true,
+"hr": true,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-78.9,
+18.2,
+-6.9
+],
+"hi": [
+-26.1,
+88.6,
+44.2
+]
+},
+{
+"n": "SHELL upper arm",
+"v": 10169,
+"hide": false,
+"hr": false,
+"par": "SHOULDER pivot (rotate Z)",
+"mods": [],
+"lo": [
+-39.5,
+74.5,
+2.4
+],
+"hi": [
+17.1,
+94.3,
+46.0
+]
+},
+{
+"n": "SHOULDER axis frame",
+"t": "EMPTY",
+"par": null
+},
+{
+"n": "SHOULDER pivot (rotate Z)",
+"t": "EMPTY",
+"par": "SHOULDER axis frame"
+}
+]

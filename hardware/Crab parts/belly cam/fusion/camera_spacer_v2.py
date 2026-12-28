@@ -1,0 +1,116 @@
+"""Camera spacer v2 (Fusion). Prints with the Seeed tray face (z -15.2) on the bed. Body frame, mm: -x = crab front, +y = dog's head, +z = up. Yellow plate underside z = 0.29.
+One print: battery spacer (dog-bone on top, copy of the plate slot below) + camera holder (front) + Seeed tray (back)."""
+import adsk.core, adsk.fusion, math
+SLOT = [[-0.906, -26.415], [-0.294, -20.678], [-0.364, -20.19], [-0.658, -19.796], [-1.565, -19.311], [-2.084, -18.844], [-2.295, -18.565], [-2.571, -18.02], [-2.7, -17.573], [-2.747, -17.184], [-2.675, -16.41], [-2.423, -15.75], [-2.011, -15.175], [-1.218, -14.501], [-1.014, -14.045], [-1.015, -12.789], [-1.132, -12.465], [-1.504, -11.846], [-1.6, -11.306], [-1.577, -11.032], [-1.23, -9.743], [-1.11, -8.69], [-1.11, -8.16], [-1.23, -7.107], [-1.577, -5.818], [-1.6, -5.544], [-1.504, -5.004], [-1.059, -4.228], [-1.0, -3.889], [-1.0, 2.778], [-1.056, 3.108], [-1.218, 3.401], [-1.974, 4.035], [-2.369, 4.555], [-2.631, 5.153], [-2.75, 5.95], [-2.631, 6.747], [-2.369, 7.345], [-1.974, 7.865], [-1.218, 8.499], [-1.014, 8.955], [-1.015, 10.211], [-1.132, 10.535], [-1.504, 11.154], [-1.6, 11.694], [-1.577, 11.968], [-1.23, 13.257], [-1.11, 14.31], [-1.11, 14.84], [-1.23, 15.893], [-1.577, 17.182], [-1.6, 17.456], [-1.504, 17.996], [-1.059, 18.772], [-0.989, 19.36], [-0.904, 19.641], [-0.416, 20.234], [-0.268, 20.702], [-0.906, 26.815], [-0.893, 27.067], [-0.75, 27.38], [-0.51, 27.593], [-0.246, 27.688], [0.11, 27.7], [0.382, 27.652], [0.657, 27.482], [0.857, 27.188], [0.909, 26.942], [0.272, 20.867], [0.291, 20.539], [0.416, 20.234], [0.904, 19.641], [0.989, 19.36], [1.059, 18.772], [1.504, 17.996], [1.6, 17.456], [1.577, 17.182], [1.23, 15.893], [1.11, 14.84], [1.11, 14.31], [1.23, 13.257], [1.577, 11.968], [1.6, 11.694], [1.504, 11.154], [1.132, 10.535], [1.015, 10.211], [1.014, 8.955], [1.218, 8.499], [1.974, 7.865], [2.369, 7.345], [2.631, 6.747], [2.75, 5.95], [2.631, 5.153], [2.369, 4.555], [1.974, 4.035], [1.218, 3.401], [1.056, 3.108], [1.0, 2.778], [1.0, -3.889], [1.059, -4.228], [1.504, -5.004], [1.6, -5.544], [1.577, -5.818], [1.23, -7.107], [1.11, -8.16], [1.11, -8.69], [1.23, -9.743], [1.577, -11.032], [1.6, -11.306], [1.504, -11.846], [1.132, -12.465], [1.015, -12.789], [1.014, -14.045], [1.218, -14.501], [2.011, -15.175], [2.423, -15.75], [2.675, -16.41], [2.747, -17.184], [2.7, -17.573], [2.571, -18.02], [2.295, -18.565], [2.084, -18.844], [1.565, -19.311], [0.658, -19.796], [0.44, -20.043], [0.314, -20.348], [0.294, -20.678], [0.909, -26.542], [0.857, -26.788], [0.695, -27.046], [0.51, -27.193], [0.246, -27.288], [-0.246, -27.288], [-0.51, -27.193], [-0.75, -26.98], [-0.897, -26.635]]
+O = adsk.fusion.FeatureOperations
+NEW, JOIN, CUT = O.NewBodyFeatureOperation, O.JoinFeatureOperation, O.CutFeatureOperation
+VR = adsk.core.ValueInput.createByReal
+P3 = lambda x, y, z: adsk.core.Point3D.create(x/10, y/10, z/10)
+# ---- numbers ----
+PB = 0.29                                   # plate underside
+SLOT_T, POCKET_T, ROOF_T, GROOVE_T = 1.2, 2.0, 1.0, 2.5
+Z0 = PB - (SLOT_T + POCKET_T + ROOF_T + GROOVE_T)   # -6.41 = battery top
+GZ = PB - GROOVE_T                          # ribbon groove floor
+CAM_C, CAM_TILT = (-30.5, -8.0), 35.0
+CAM_BASE, CAM_BASE_T, CAM_BARREL = 8.2, 2.6, 7.0    # ESTIMATES from photos
+SEEED_X0, SEEED_L, SEEED_W = 21.7, 21.0, 17.8
+PCB_BOT, STACK = -13.2, 5.6                 # board underside; underside -> top of the camera board
+
+class M:
+    def __init__(s, comp): s.c = comp; s.n = 0
+    def prism(s, ax, pts, a, b, op, name, body=None, taper=None):
+        base = {'x': s.c.yZConstructionPlane, 'y': s.c.xZConstructionPlane, 'z': s.c.xYConstructionPlane}[ax]
+        pi = s.c.constructionPlanes.createInput(); pi.setByOffset(base, VR(a/10)); pl = s.c.constructionPlanes.add(pi); pl.isLightBulbOn = False; pl.name = name + ' plane'
+        k = s.c.sketches.add(pl); k.name = name; k.isLightBulbOn = False
+        mk = {'x': lambda u, v: P3(a, u, v), 'y': lambda u, v: P3(u, a, v), 'z': lambda u, v: P3(u, v, a)}[ax]
+        k.isComputeDeferred = True
+        if pts[0] == 'circle':
+            _, u, v, r = pts; k.sketchCurves.sketchCircles.addByCenterRadius(k.modelToSketchSpace(mk(u, v)), r/10)
+        else:
+            q = [k.modelToSketchSpace(mk(u, v)) for u, v in pts]; L = k.sketchCurves.sketchLines
+            first = prev = L.addByTwoPoints(q[0], q[1])
+            for i in range(2, len(q)): prev = L.addByTwoPoints(prev.endSketchPoint, q[i])
+            L.addByTwoPoints(prev.endSketchPoint, first.startSketchPoint)
+        k.isComputeDeferred = False
+        n = pl.geometry.normal; sg = {'x': n.x, 'y': n.y, 'z': n.z}[ax]
+        inp = s.c.features.extrudeFeatures.createInput(k.profiles.item(0), op); inp.setDistanceExtent(False, VR((b-a)/10*(1 if sg > 0 else -1)))
+        if body is not None: inp.participantBodies = [body]
+        f = s.c.features.extrudeFeatures.add(inp); f.name = name; return f
+
+def box(x0, x1, y0, y1): return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+def cam(e, w):
+    a = math.radians(CAM_TILT); return (CAM_C[0] + e*math.cos(a) - w*math.sin(a), CAM_C[1] - e*math.sin(a) - w*math.cos(a))
+def capsule(yc0, yc1, r, n=12):
+    p = [(r*math.cos(math.pi*i/n), yc1 + r*math.sin(math.pi*i/n)) for i in range(n+1)]
+    return p + [(-r*math.cos(math.pi*i/n), yc0 - r*math.sin(math.pi*i/n)) for i in range(n+1)]
+
+def build(comp):
+    m = M(comp)
+    f = m.prism('z', box(-9, 9, -28.5, 28.5), Z0, PB, NEW, 'Spacer block'); b = f.bodies.item(0); b.name = 'Camera spacer'
+    es = adsk.core.ObjectCollection.create()
+    for e in b.edges:
+        g = e.geometry
+        if isinstance(g, adsk.core.Line3D) and abs(g.startPoint.z - g.endPoint.z) > .1: es.add(e)
+    fi = comp.features.filletFeatures.createInput(); fi.addConstantRadiusEdgeSet(es, VR(.3), True); comp.features.filletFeatures.add(fi).name = 'Spacer corners'
+    # --- arms (all profiles in x-z, straight in y) ---
+    back = [(8, 0), (25, 0), (27.2, -5.4), (29, -7), (44.1, -7), (44.1, -15.2), (20.4, -15.2), (20.4, -5.7), (8, -5.7)]
+    for sy, nm in ((1, 'head side'), (-1, 'tail side')):
+        y0, y1 = (9.2, 11.4) if sy > 0 else (-11.4, -9.2)
+        m.prism('y', back, y0, y1, JOIN, 'Seeed side wall ' + nm, b)
+    m.prism('y', [(8, -3.2), (20.4, -4.8), (20.4, -5.7), (8, -5.7)], -9.2, 9.2, JOIN, 'Ribbon floor back', b)
+    m.prism('y', [(-8, -3.2), (-20.4, -4.8), (-20.4, -5.7), (-8, -5.7)], -7.2, 2.8, JOIN, 'Ribbon floor front', b)
+    front = [(-8, 0), (-25, 0), (-27, -5.5), cam(-6, 1.3), cam(-6, 3.3), cam(6, 3.3), cam(6, -.2), (-20.4, -7), (-20.4, -5.7), (-8, -5.7)]
+    m.prism('y', front, -11.4, -7.2, JOIN, 'Camera arm', b)
+    # --- Seeed tray: board rests on the middle strip, header plastic hangs beside it ---
+    m.prism('y', [(20.4, PCB_BOT-2), (22.9, PCB_BOT-2), (22.9, PCB_BOT), (21.5, PCB_BOT), (21.5, PCB_BOT+.9), (20.4, PCB_BOT+.9)], -9.2, 9.2, JOIN, 'Tray end inner', b)
+    m.prism('y', [(44.1, PCB_BOT-2), (41.5, PCB_BOT-2), (41.5, PCB_BOT), (42.9, PCB_BOT), (42.9, PCB_BOT+.9), (44.1, PCB_BOT+.9)], -9.2, 9.2, JOIN, 'Tray end outer', b)
+    m.prism('y', [(20.4, PCB_BOT-2), (44.1, PCB_BOT-2), (44.1, PCB_BOT), (20.4, PCB_BOT)], -5.7, 5.7, JOIN, 'Tray strip', b)
+    zt = PCB_BOT + STACK
+    for sy, nm in ((1, 'head side'), (-1, 'tail side')):
+        # thin springy tongue in the wall, with a hook over the top board
+        for xa, xb in ((29.4, 30.0), (34.4, 35.0)): m.prism('x', [(sy*9.0, -14), (sy*12, -14), (sy*12, -4), (sy*9.0, -4)], xa, xb, CUT, 'Hook slit ' + nm, b)
+        m.prism('x', [(sy*10.2, -13.4), (sy*12, -14), (sy*12, -4), (sy*10.2, -4)], 30.0, 34.4, CUT, 'Hook thin ' + nm, b)
+        m.prism('x', [(sy*9.4, zt+.1), (sy*8.65, zt+.1), (sy*8.65, zt+.4), (sy*9.4, zt+1.3), (sy*10.2, zt+1.3), (sy*10.2, -7.6)], 30.0, 34.4, JOIN, 'Hook ' + nm, b)
+    # --- camera holder: wall in front of the camera base, open slot toward the head side ---
+    m.prism('y', [cam(-6, 1.3), cam(-6, 3.3), cam(6, 3.3), cam(6, 1.3)], -7.4, 5.6, JOIN, 'Camera wall', b)
+    h = CAM_BASE/2 + .25
+    m.prism('y', [cam(-6, -.2), cam(-6, 1.5), cam(-h, 1.5), cam(-h, -.2)], -7.4, 5.6, JOIN, 'Camera lip outer', b)
+    m.prism('y', [cam(6, -.2), cam(6, 1.5), cam(h, 1.5), cam(h, -.2)], -7.4, 5.6, JOIN, 'Camera lip inner', b)
+    m.prism('y', [cam(-h-.2, -.2), cam(-h-.2, 1.5), cam(h+.2, 1.5), cam(h+.2, -.2)], -7.4, -h, JOIN, 'Camera end stop', b)
+    r = CAM_BARREL/2 + .25
+    m.prism('y', [cam(-r, 1), cam(-r, 3.6), cam(r, 3.6), cam(r, 1)], -r, 6, CUT, 'Camera slot', b)
+    m.prism('y', [cam(-h-.2, .95), cam(-h-.2, 1.5), cam(-r, 1.5), cam(-r, .95)], h, 5.1, JOIN, 'Camera click outer', b)
+    m.prism('y', [cam(h+.2, .95), cam(h+.2, 1.5), cam(r, 1.5), cam(r, .95)], h, 5.1, JOIN, 'Camera click inner', b)
+    # --- ribbon groove over the spacer (14 wide), floor sloping down to both sides ---
+    m.prism('y', [(-9.5, 1), (9.5, 1), (9.5, -3.3), (4, GZ), (-4, GZ), (-9.5, -3.3)], -7, 7, CUT, 'Ribbon groove', b)
+    # --- battery side: copy of the plate slot + head pocket ---
+    m.prism('z', [tuple(p) for p in SLOT], Z0 - .2, Z0 + SLOT_T, CUT, 'Battery slot (copy of the plate)', b)
+    m.prism('z', capsule(-17.1, 17.5, 3.1), Z0 + SLOT_T, Z0 + SLOT_T + POCKET_T, CUT, 'Battery head pocket', b)
+    # --- top dog-bone, same as on the battery ---
+    ya, yb = -17.1 + 5.8, 5.9 + 5.8
+    m.prism('z', capsule(ya - 1, yb + 1, .95), PB - .5, PB + 1.3, JOIN, 'Dog-bone bar', b)
+    for sy in (1, -1):   # 45 degree corners under the bar, so it prints as a short bridge over the ribbon
+        m.prism('x', [(sy*7.2, PB - .5), (sy*5.6, PB - .5), (sy*7.2, PB - 2.1)], -.95, .95, JOIN, 'Bar corner', b)
+    for y in (ya, yb): m.prism('z', ('circle', 0, y, 2.5), PB + 1.3, PB + 2.3, JOIN, 'Dog-bone head', b)
+    def edges(test):
+        c = adsk.core.ObjectCollection.create()
+        for e in b.edges:
+            g = e.pointOnEdge; bb = e.boundingBox
+            if test(e, g.x*10, g.y*10, g.z*10, (bb.maxPoint.y - bb.minPoint.y)*10): c.add(e)
+        return c
+    def fillet(c, r, name):
+        i = comp.features.filletFeatures.createInput(); i.addConstantRadiusEdgeSet(c, VR(r/10), False); comp.features.filletFeatures.add(i).name = name
+    # rounded where the ribbon passes
+    e1 = edges(lambda e, x, y, z, l: abs(abs(x) - .95) < .02 and abs(z - (PB - .5)) < .02 and abs(y) < 5.7 and l > 9)
+    e2 = edges(lambda e, x, y, z, l: abs(abs(x) - 20.4) < .02 and abs(z + 4.8) < .02 and l > 5)
+    print('ribbon edges', e1.count, e2.count)
+    fillet(e1, .4, 'Round under the bar'); fillet(e2, .6, 'Round floor ends')
+    hd = edges(lambda e, x, y, z, l: abs(z - (PB + 2.3)) < .02 and isinstance(e.geometry, adsk.core.Circle3D))
+    ci = comp.features.chamferFeatures.createInput2(); ci.chamferEdgeSets.addEqualDistanceChamferEdgeSet(hd, VR(.04), False); comp.features.chamferFeatures.add(ci).name = 'Head chamfer'
+    # --- lock: springy tongue that clicks into the back window of the yellow plate ---
+    m.prism('y', [(8, 0), (20, 0), (20, -.8), (8, -.8)], -14.7, -12.0, JOIN, 'Lock tongue', b)
+    m.prism('y', [(15.6, -.2), (20, -.2), (20, .2), (19, 1.2), (16.6, 1.2), (15.6, .2)], -14.7, -13.4, JOIN, 'Lock click', b)
+    # --- fixed stop on the other end of that window, so pushing the battery in can't push the spacer along ---
+    m.prism('y', [(8, 0), (20, 0), (20, -2.2), (8, -4)], 11.4, 15.0, JOIN, 'Stop arm', b)
+    m.prism('y', [(15.6, -.2), (20, -.2), (20, 1.3), (15.6, 1.3)], 13.4, 15.0, JOIN, 'Stop nub', b)
+    return b

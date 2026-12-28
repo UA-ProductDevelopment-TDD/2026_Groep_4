@@ -1,0 +1,164 @@
+{
+ "arm__Open_CASCADE_STEP_translator_7_9_1_1": {
+  "v": 263,
+  "f": 522,
+  "nonmanifold": 0
+ },
+ "arm__Open_CASCADE_STEP_translator_7_9_1_2": {
+  "v": 521,
+  "f": 1042,
+  "nonmanifold": 0
+ },
+ "arm__Open_CASCADE_STEP_translator_7_9_1_3": {
+  "v": 8,
+  "f": 12,
+  "nonmanifold": 0
+ },
+ "arm__Plate_A": {
+  "v": 730,
+  "f": 1460,
+  "nonmanifold": 0
+ },
+ "arm__Plate_B": {
+  "v": 752,
+  "f": 1520,
+  "nonmanifold": 0
+ },
+ "body__Battery_spacer_body": {
+  "v": 824,
+  "f": 1644,
+  "nonmanifold": 0
+ },
+ "body__Motor_hub_0": {
+  "v": 499,
+  "f": 1002,
+  "nonmanifold": 0
+ },
+ "body__Motor_hub_1": {
+  "v": 152,
+  "f": 304,
+  "nonmanifold": 0
+ },
+ "body__servo_P2S_reference_not_printed": {
+  "v": 457,
+  "f": 918,
+  "nonmanifold": 0
+ },
+ "claw__claw_frame": {
+  "v": 1322,
+  "f": 2644,
+  "nonmanifold": 0
+ },
+ "claw__moving_finger": {
+  "v": 1952,
+  "f": 3904,
+  "nonmanifold": 0
+ },
+ "claw__Open_CASCADE_STEP_translator_7_9_5_1": {
+  "v": 263,
+  "f": 522,
+  "nonmanifold": 0
+ },
+ "claw__Open_CASCADE_STEP_translator_7_9_5_2": {
+  "v": 521,
+  "f": 1042,
+  "nonmanifold": 0
+ },
+ "claw__Open_CASCADE_STEP_translator_7_9_5_3": {
+  "v": 8,
+  "f": 12,
+  "nonmanifold": 0
+ },
+ "claw__pinion": {
+  "v": 5449,
+  "f": 10898,
+  "nonmanifold": 0
+ },
+ "claw__pivot_cap": {
+  "v": 328,
+  "f": 656,
+  "nonmanifold": 0
+ },
+ "claw__servo_strap": {
+  "v": 200,
+  "f": 404,
+  "nonmanifold": 0
+ },
+ "claw__sock_fixed": {
+  "v": 7507,
+  "f": 15014,
+  "nonmanifold": 0
+ },
+ "claw__sock_moving": {
+  "v": 7543,
+  "f": 15086,
+  "nonmanifold": 0
+ },
+ "SHELL_claw": {
+  "v": 154418,
+  "f": 308840,
+  "nonmanifold": 0
+ },
+ "SHELL_forearm": {
+  "v": 413694,
+  "f": 827384,
+  "nonmanifold": 0
+ },
+ "SHELL_upper_arm": {
+  "v": 10169,
+  "f": 20334,
+  "nonmanifold": 0
+ },
+ "SHOULDER pivot (rotate Z)": [
+  [
+   -1.0,
+   6.6002361555513294e-15,
+   0.0,
+   -1.5134341533901835e-13
+  ],
+  [
+   0.0,
+   0.0,
+   1.0,
+   69.8499984741211
+  ],
+  [
+   6.6002361555513294e-15,
+   1.0,
+   0.0,
+   22.93000030517578
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "ELBOW pivot (rotate Z)": [
+  [
+   -7.2094152869794925e-09,
+   0.3090170621871948,
+   -0.9510564208030701,
+   -60.28969955444336
+  ],
+  [
+   -0.9999999403953552,
+   -2.3330141374344748e-08,
+   0.0,
+   3.5911253354684036e-13
+  ],
+  [
+   -2.2188279658053034e-08,
+   0.9510564208030701,
+   0.3090170621871948,
+   6.38720178604126
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   1.0
+  ]
+ ]
+}
