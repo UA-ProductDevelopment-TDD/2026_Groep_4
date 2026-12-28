@@ -9,7 +9,7 @@ claw arm and drops them. Read this first, then the handoff for the job at hand.
 |---|---|
 | Camera under the belly: recognise butts, lean, squat, grab | `handoff/BELLY_CAMERA_HANDOFF.md` |
 | Camera above the sand: position, heading, walking straight | `handoff/CAMERA_FEEDBACK_HANDOFF.md` |
-| Installing Crab Studio with the right settings and zeros | `handoff/CAMERA_FEEDBACK_HANDOFF.md`, section 1 |
+| Installing Crab Studio, settings, joint calibration, training, adding the camera module | `handoff/STUDIO_SETUP.md` |
 | How the walks were made (older background) | `CRAB_WALKING_HANDOFF.md`, `handoff/LEFT_WALK_HUSTLE_HANDOFF.md`, `handoff/CRAB_WALK_LEFT_HANDOFF.md` |
 
 Where files differ, the newest date wins. For the arm, the firmware file `crabArm.h` wins over any text.
@@ -18,9 +18,10 @@ Where files differ, the newest date wins. For the arm, the firmware file `crabAr
 
 - **Works on the robot:** walk left, tank turns of 16 Dec, grab in the middle and leaning right.
 - **In use, no sand result noted yet:** walk right UPRIGHT, the fine-tuned tank turns, leaning-left grab with the present sweep.
-- **Designed, not printed:** belly camera holder `hardware/Crab parts/belly cam/fusion/camera_spacer_v4`.
+- **Designed, not printed:** belly camera holder `hardware/Crab parts/belly cam/camera_spacer_v7_print.stl`.
 - **Not built:** images from the belly camera, butt recognition, choosing a grab, squat and stand-up as separate commands,
   and the feedback loop with the overhead camera.
+- **Being trained by Milan, not on `main` yet:** walks with the new shell and the new cover with eyes.
 - **Being redesigned:** arm frame (`ARM/blender_v4/frame`, v3 not reviewed by Milan yet) and counterweight claw (`COUNTERWEIGHT`). Drafts, do not print.
 
 ## Where things are
@@ -45,6 +46,7 @@ Where files differ, the newest date wins. For the arm, the firmware file `crabAr
 
 ## Rules
 
+- Never run `train_crab.py` just to try it: it replaces the walk in use and rewrites the firmware file.
 - The robot is the judge, not the simulator. The simulator once ranked the tank turns exactly the wrong way round. Say
   whether a result comes from the robot or from the simulator.
 - Do not change the zeros, the joint calibration on the robot or the walks in use without Milan's agreement.

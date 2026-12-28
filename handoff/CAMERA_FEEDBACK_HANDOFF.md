@@ -7,6 +7,8 @@ Older background: `CRAB_WALKING_HANDOFF.md`, `handoff/LEFT_WALK_HUSTLE_HANDOFF.m
 
 ## 1. Start
 
+**New on this computer? Follow [STUDIO_SETUP.md](STUDIO_SETUP.md) instead of this section.** It also sets the sand and the foot size.
+
 1. Get the latest `main`. On a new computer run `Simulator/Setup Crab Studio.cmd` once.
 2. Run `Simulator/Start Crab Studio.cmd` and open http://127.0.0.1:8775 in Chrome or Edge.
 3. **If you used Crab Studio before on this computer, do this once.** Your old settings win over the new robot

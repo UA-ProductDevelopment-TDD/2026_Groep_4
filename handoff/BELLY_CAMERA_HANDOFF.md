@@ -6,6 +6,7 @@ it lies, and choose the right grab. This file says what the crab can do today, w
 The camera **above the sand** (position, heading, walking straight) is a different job:
 [CAMERA_FEEDBACK_HANDOFF.md](CAMERA_FEEDBACK_HANDOFF.md). You need its sections 1, 2, 3 and 5 too: installing Crab Studio
 with Milan's settings, directions, walking and turning, and sending commands.
+Installing for the first time: [STUDIO_SETUP.md](STUDIO_SETUP.md).
 
 How sure each fact is: **[robot]** seen on the real crab, **[code]** read in the firmware, **[sim]** calculated in the
 simulator model, not measured on the robot.
@@ -198,16 +199,17 @@ For whoever builds it, in `crabArm.h`:
 
 ## 6. The camera holder
 
-Files: `hardware/Crab parts/belly cam/`. The picture `fusion/camera_spacer_v4.png` shows the present design.
+Files: `hardware/Crab parts/belly cam/`. The picture `fusion/camera_spacer_v4.png` shows version 4, the base of the present design.
 
-- **Present design: `fusion/camera_spacer_v4`**. One print that replaces the battery spacer and holds the camera at the
+- **Present design: `camera_spacer_v7_print.stl`** (28 Dec). It is version 4 with another camera clip and bigger snaps for the Seeed board. One print that replaces the battery spacer and holds the camera at the
   front and the Seeed board (XIAO ESP32S3 Sense) at the crab's back, so the battery slides out without touching the wiring.
-  Print file: `camera_spacer_v4_print.stl`, already in print direction. **Not printed or fitted yet.**
+  The file is already in print direction. **No fit on the crab noted yet.** In the model the top of the
+  camera arm touches the side bar of the frame, so look at that spot before pushing it on.
 - **Measure before printing.** These sizes were estimated from photos: camera base 8.2 x 8.2 x 2.6 mm, round part 7 mm,
   battery width 39.4 mm. The flat ribbon must be 68 mm long, or 64 mm with the Seeed board turned round. The numbers are at
   the top of `camera_spacer_v4.py`, a Fusion script.
 - The earlier holder `Bittle_belly_cam_holder_v6_1.STL` runs 3.9 mm into the battery with the spacer that is on the crab now.
-- `context/` and versions v1 to v3 are older steps. Do not print those.
+- `context/` and versions v1 to v6 are older steps. Do not print those.
 - During a normal grab the belly comes low, so check that camera and board stay out of the sand.
 
 ## 7. Watch out for
