@@ -28,12 +28,15 @@ from queue import SimpleQueue
 import numpy as np
 
 SHOULDER = int(os.environ.get('CRAB_SHOULDER', '0'))         # upper arm while walking: 0 (level) or 8 (deg up)
-MODEL = {0: 'arm77longA', 8: 'arm77longA8'}[SHOULDER]
+MODEL = os.environ.get('CRAB_MODEL') or {0: 'arm77longA', 8: 'arm77longA8'}[SHOULDER]   # CRAB_MODEL: e.g. the shell models (28 Dec)
 os.environ['CRAB_ARM'] = MODEL
 import crab_lab as C          # noqa: E402
 import pybullet as p          # noqa: E402
 
 C.ARM_MODELS.setdefault('arm77longA8', 'whole arm as weight, 77 g, as mounted, shoulder 8 deg up')
+C.ARM_MODELS.setdefault('arm77longAshell48cover48', 'arm 77 g + hermit shell v4 48 g + crab cover v2 48 g (estimates)')
+for _g in (34, 48, 58):                                     # 28 Dec: arm77longA + hermit crab shell v4 (estimated weights)
+    C.ARM_MODELS.setdefault(f'arm77longAshell{_g}', f'whole arm 77 g as mounted + hermit shell v4, {_g} g')
 
 ARM = 1.2                     # the arm's pull as calibrated on what the robot does (21 Dec)
 RECIPE = dict(free=True, free_robots=6, arm_scale=ARM, free_clear_cm=2., pattern='wave', swing='kick', lift_cm=3., min_cm_s=1.5,
@@ -83,8 +86,28 @@ def bumpy(seed, arm=ARM):
                  offsets={8 + i: round(float(v), 1) for i, v in enumerate(off)})
 
 
+# 28 Dec, CRAB_SHELL: shell v4 and cover v2 not weighed yet: every test gets one of these (shell g, cover g), from 30 %
+# lighter than the estimate (48 g each) to solid PLA (shell 58 g, cover 105 g), in turn
+SHELL = bool(os.environ.get('CRAB_SHELL'))
+SHELL_WEIGHTS = [(48, 48), (58, 105), (34, 32), (58, 70), (48, 48), (34, 105), (58, 32), (48, 70)]
+
+
+def _shell(conds):
+    if not SHELL:
+        return conds
+    out = []
+    for k, c in enumerate(conds):
+        s, cv = SHELL_WEIGHTS[k % len(SHELL_WEIGHTS)]
+        out.append(dict(c, shell_g=s, cover_g=cv, name=f'{c["name"]}, shell {s} g, cover {cv} g'))
+    return out
+
+
 def tests(seed):
     """Six robots for one round (the first is also the one in the 3D preview)."""
+    return _shell(_tests(seed))
+
+
+def _tests(seed):
     return [_sand('loose sand'), _sand('arm pulls 1.5x', 1.5), bumpy(seed), _sand('arm pulls 1.0x', 1.),
             _sand('very loose sand', floor='sand-soft'),
             _sand('battery low: servos 80 % speed, 85 % force', servo_scale=.8, effort=.85)]
@@ -92,12 +115,12 @@ def tests(seed):
 
 def retests(seed):
     """Re-test for the few best walks: the six, and four more."""
-    return tests(seed) + [bumpy(seed + 501), bumpy(seed + 502, 1.5), _sand('arm 1.5x on very loose sand', 1.5, floor='sand-soft'),
-                          _sand('arm 1.5x, battery low', 1.5, servo_scale=.8, effort=.85)]
+    return _shell(_tests(seed) + [bumpy(seed + 501), bumpy(seed + 502, 1.5), _sand('arm 1.5x on very loose sand', 1.5, floor='sand-soft'),
+                          _sand('arm 1.5x, battery low', 1.5, servo_scale=.8, effort=.85)])
 
 
 def final_tests():
-    return retests(9001) + retests(9101) + [bumpy(9201 + k, a) for k, a in enumerate((1., ARM, 1.35, 1.5))]
+    return retests(9001) + retests(9101) + _shell([bumpy(9201 + k, a) for k, a in enumerate((1., ARM, 1.35, 1.5))][::-1])[::-1]
 
 
 # ------------------------------------------------------------------------------------------------ the simulated crab
@@ -108,6 +131,16 @@ class LongLab(C.Lab):
         super().__init__()
         self.arm_points = self._arm_points()
         self.log = None
+
+    def condition(self, cond):
+        """28 Dec: the shell and cover v2 weigh what the test says (their weight is not measured yet)."""
+        super().condition(cond)
+        if not hasattr(self, 'shell_links'):
+            names = {p.getJointInfo(self.sim.robot, j, physicsClientId=self.c)[12].decode(): j
+                     for j in range(p.getNumJoints(self.sim.robot, physicsClientId=self.c))}
+            self.shell_links = {k: names[n] for k, n in (('shell_g', 'hermit-shell-v4-link'), ('cover_g', 'crab-cover-v2-link')) if n in names}
+        for k, j in self.shell_links.items():
+            p.changeDynamics(self.sim.robot, j, mass=cond.get(k, 48.) / 1000, physicsClientId=self.c)
 
     def _arm_points(self):
         """Outermost points of the drawn arm (plates, elbow servo, claw), per link."""
@@ -249,6 +282,8 @@ def lost_points(task, m):
         legs = (u['shin_mean'] * max(0., max(m['shin_mean']) - u['shin_mean_ok']) + u['shin_max'] * max(0., max(m['shin_max']) - u['shin_max_ok'])
                 + u['knee'] * max(0., u['knee_ok_mm'] - min(m['knee_mm'])) + u['body'] * max(0., u['body_ok_mm'] - m['body_mm'])
                 + u['level'] * max(0., abs(m.get('tilt_head_up', 0.)) - u['level_ok']) + u['knee_limit'] * sum(max(0., k - u['knee_limit_ok']) for k in m['knee_sent']))
+        if SHELL:                                        # 28 Dec: the shell balances the arm: no more leaning toward the crab's back
+            legs += u['level'] * max(0., m.get('tilt_right_down', 0.) - 3.)
         drops *= u['steady']
         if not spin:
             walk += w['faster'] * min(max(v, 0.), w['fast_cm_s']) / w['fast_cm_s']     # no reward for going faster

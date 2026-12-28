@@ -1,0 +1,50 @@
+{
+ "walks:walk right with shell (28 Dec)": {
+  "old-cover-legs": 18.7,
+  "shell-legs": 6.9,
+  "cover-legs": 11.8,
+  "shell-arm": 20.0,
+  "cover-arm": 7.4,
+  "shell-sand": 79.5,
+  "cover-sand": 88.1,
+  "shell-sand-leaning": 71.9,
+  "closest": {
+   "shell": [
+    "right-front-shoulder-link",
+    12
+   ],
+   "cover": [
+    "right-back-shoulder-link",
+    60
+   ],
+   "old-cover": [
+    "left-back-shoulder-link",
+    26
+   ]
+  }
+ },
+ "walks:walk left with shell (28 Dec)": {
+  "old-cover-legs": 18.7,
+  "shell-legs": 6.8,
+  "cover-legs": 11.8,
+  "shell-arm": 20.0,
+  "cover-arm": 7.4,
+  "shell-sand": 73.4,
+  "cover-sand": 82.1,
+  "shell-sand-leaning": 60.0,
+  "closest": {
+   "shell": [
+    "right-back-shoulder-link",
+    28
+   ],
+   "cover": [
+    "right-back-shoulder-link",
+    32
+   ],
+   "old-cover": [
+    "left-back-shoulder-link",
+    58
+   ]
+  }
+ }
+}

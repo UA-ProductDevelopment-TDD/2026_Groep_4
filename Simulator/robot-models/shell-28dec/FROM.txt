@@ -1,0 +1,1 @@
+Copied 28 Dec from origin/claude/project-thread-rvychq (commit bd451e4, Noamluyckx, 27 Dec 19:30). Not changed.

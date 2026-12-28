@@ -91,11 +91,27 @@ Print files: `hardware/Crab parts/print/feet3_leg_A_print.stl`, `feet3_leg_B_pri
 
 ### Walks
 
-The walks in use come with the repository: walk right UPRIGHT, walk left LONG, and the tank turns "16 Dec tuned for arm".
-You do not have to choose or train anything.
+There are two sets. **Which one you need depends on what is mounted on the crab:**
 
-**Not on `main` yet:** Milan is retraining the walks for the new shell and the new cover with eyes. Until those are on `main`,
-use the walks that are there, without the shell.
+| On the crab | Walk right | Walk left | Tank turns |
+|---|---|---|---|
+| Arm, **no** new shell | `walk right UPRIGHT with arm (22 Dec)` | `walk left LONG with arm (21 Dec)` | in use, "16 Dec tuned for arm" |
+| Arm **and** shell v4 **and** cover v2 with eyes, no nuts or washers | `walk right with shell (28 Dec)` | `walk left with shell (28 Dec)` | the same |
+
+**The first set is in use** when you install. You do not have to choose or train anything for it.
+
+The shell walks are saved, but not in use, and **not tested on the real crab yet**. Do not use them without the shell. In the
+simulator they hold for a shell of 34 to 58 g and a cover of 32 to 105 g, magnets included, so weigh both first. The shell comes
+within 7 mm of the legs at the crab's back: turn those legs by hand to check that nothing rubs.
+
+To switch, once the shell and cover are on and Milan agrees:
+1. In Crab Studio, open `pick_walk.py`. Set `WRITE_FIRMWARE = False` and `PICK = 'walk right with shell (28 Dec)'`, and run it.
+2. Do the same with `PICK = 'walk left with shell (28 Dec)'`, and restart Crab Studio.
+3. To go back, do the same with the two names from the first row.
+
+The 3D picture and the normal simulation in Crab Studio show the crab **without** the shell, whichever walks you choose. The
+model with shell and cover is `arm77longAshell48cover48`, used by `train_shell_walks_28dec.py`. Its weights (48 g each) are
+estimates. The parts and their print files are in `Simulator/robot-models/shell-28dec/`.
 
 ## 7. Calibration of the joints
 
@@ -167,7 +183,8 @@ The zeros above are wrong for another robot. Then:
   in use alone. `pick_walk.py` with `PICK = ''` lists all kept walks. Putting a name there puts that
   walk in use, so ask Milan first.
 - Train walk left and walk right separately, without mirroring, on loose sand and with the arm on.
-- Those two scripts use `arm77longA`: the same arm, but held still, which is faster. That is intended.
+- With the shell on: use a copy of `train_shell_walks_28dec.py` in the same way.
+- The first two scripts use `arm77longA`: the same arm, but held still, which is faster. That is intended.
 - One step cycle must take at least 56 frames (1.35 s). The real servos cannot follow faster ones.
 - Training changes `Simulator/results/learned_gaits_noclaw.json`, which everybody shares. Do not push your version without
   agreeing on it, because Git cannot combine two of them sensibly.
@@ -185,7 +202,8 @@ The zeros above are wrong for another robot. Then:
    of version 4. The camera clip has changed since, so check them on the real part.
 4. Make **new** copies of the model files `Simulator/robot-models/bittle/bittle_noclaw_arm_feet3d4.urdf` and
    `crab_preview_noclaw_arm_feet3d4.urdf`. Add the module there as a fixed part of `base-frame-link` with the weight you measured,
-   and add the new name to `ARM_MODELS` in `Simulator/app/crab_lab.py`. Do the same for the `arm77longA` files used in training.
+   and add the new name to `ARM_MODELS` in `Simulator/app/crab_lab.py`. Do the same for the `arm77longA` files used in training,
+   or for `arm77longAshell48cover48` if the shell is on.
    Leave the present files as they are.
 5. Test the present walks with the extra weight. Retrain only if a foot stays in the sand or the crab tips. Then try it on the
    robot: the robot decides, not the simulator.
@@ -202,6 +220,7 @@ Agree with Milan on the shell first: shell, camera and walks influence each othe
 | Joint zeros used when you have no settings file | `Simulator/robot-calibration.json` |
 | Walks in use and all kept walks | `Simulator/results/learned_gaits_noclaw.json` |
 | Robot models: legs, feet, arm | `Simulator/robot-models/bittle/` |
+| Shell v4 and cover v2 | `Simulator/robot-models/shell-28dec/` |
 | Feet and sand in the simulator | `Simulator/app/terrain.py` |
 | Arm in the simulator, arm in the firmware | `Simulator/app/crab_arm.py`, `src/crabArm.h` in the firmware |
 | Training scripts | `Simulator/scripts/` |

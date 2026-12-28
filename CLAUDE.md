@@ -21,7 +21,7 @@ Where files differ, the newest date wins. For the arm, the firmware file `crabAr
 - **Designed, not printed:** belly camera holder `hardware/Crab parts/belly cam/camera_spacer_v7_print.stl`.
 - **Not built:** images from the belly camera, butt recognition, choosing a grab, squat and stand-up as separate commands,
   and the feedback loop with the overhead camera.
-- **Being trained by Milan, not on `main` yet:** walks with the new shell and the new cover with eyes.
+- **Trained, not in use, not tested on the robot:** walks for the crab with shell v4 and cover v2 (`... with shell (28 Dec)`). Only use them with both mounted.
 - **Being redesigned:** arm frame (`ARM/blender_v4/frame`, v3 not reviewed by Milan yet) and counterweight claw (`COUNTERWEIGHT`). Drafts, do not print.
 
 ## Where things are
