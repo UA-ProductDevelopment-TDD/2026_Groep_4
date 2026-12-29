@@ -12,10 +12,12 @@ Work in progress. **Do not print yet.** For the arm that is on the robot now, us
 | `claw_cage_v3.json`, `CLAWCUT*`, `CLAWADD*` | Shapes used for the claw in v20. |
 | `renders_v19/` | Pictures. `claw7_*` shows the newest claw. |
 
+The upper arm is built on the long plate A (83 mm), the same one as on the robot. The object `arm__Plate_A` in the Blender
+files is a leftover reference of the 73 mm version and is not part of the design. `cut PlateA` is the right one.
+
 Still open:
 
 - The claw is solid inside: no servo pocket, elbow socket or screw holes yet. The TPU socks are not in either.
-- The model is built around the 73 mm plate A. The plate on the robot is the 83 mm one.
 - Clearance to the legs has not been checked again since v18.
 - The v19 STL files do not pass a watertight check, so repair or export them again before printing.
 
