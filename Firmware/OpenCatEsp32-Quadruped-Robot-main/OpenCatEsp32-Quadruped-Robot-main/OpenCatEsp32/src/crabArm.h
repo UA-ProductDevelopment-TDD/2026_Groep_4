@@ -143,18 +143,13 @@ void legSquatAngles(byte i, float s, float kr, float dz, float &s2, float &kr2, 
   float d = min(float(hypot(y, z)), LEG_L1 + LEG_L2 - 0.01f);
   float alpha = atan2(-y, -z);
   float beta = acos(max(-1.0f, min(1.0f, (LEG_L1 * LEG_L1 + d * d - LEG_L2 * LEG_L2) / (2 * LEG_L1 * d))));
-  float best = 1e9;
-  for (int8_t b = -1; b <= 1; b += 2) {  // both knee bends: keep the one closest to the leg as it stands
-    float th = alpha + b * beta;
-    float ky = -LEG_L1 * sin(th), kz = -LEG_L1 * cos(th);
-    float shin = atan2(-(y - ky), -(z - kz));
-    float sNew = degrees(th);
-    if (fabs(sNew - s) < best) {
-      best = fabs(sNew - s);
-      s2 = sNew;
-      kr2 = -(degrees(shin) - sNew);
-    }
-  }
+  // two knee bends reach the same foot: keep the one the leg started with (28 Dec: picking the shoulder angle closest to
+  // the start made the front right knee snap ~140 deg to the other side in the middle of ygl 30)
+  float th = k >= 0 ? alpha - beta : alpha + beta;
+  float ky = -LEG_L1 * sin(th), kz = -LEG_L1 * cos(th);
+  float shin = atan2(-(y - ky), -(z - kz));
+  s2 = degrees(th);
+  kr2 = -(degrees(shin) - s2);
 }
 
 // joint angle that calibratedPWM() sends for joint i (0-2): the servo then sits at 1500 us + ARM_DIR * armAng
