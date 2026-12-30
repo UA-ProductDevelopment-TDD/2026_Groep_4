@@ -12,6 +12,11 @@
 .button-group { display: grid; grid-template-columns: 110px 1fr; align-items: start; gap: 10px; }
 .button-group-name { font-size: 12px; color: var(--muted); padding-top: 8px; }
 /* Robot settings: one row per setting, its name, then its buttons side by side (on, off). */
+.grab-settings { display: grid; gap: 4px; margin-bottom: 8px; }
+.grab-settings label { display: grid; grid-template-columns: 1fr 68px 24px; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin: 0; }
+.grab-settings input { width: 100%; padding: 3px 5px; text-align: right; font-size: 12px; }
+.grab-settings small { color: var(--muted); }
+.grab-settings .changed span, .grab-settings .changed input { color: #f4c16d; }
 .settings-rows { display: grid; gap: 6px; max-width: 560px; }
 .settings-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 10px; }
 .settings-name { font-size: 13px; color: var(--muted); }

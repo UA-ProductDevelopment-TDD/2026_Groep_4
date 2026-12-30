@@ -65,7 +65,7 @@ let datalistCount = 0;
 
 const MARKUP = `
 <div class="console-top"><p data-part="status" class="console-status">Not connected</p><button type="button" data-part="stop" class="danger" disabled>■ Stop</button></div>
-<div class="console-layout"><div class="console-drive" data-section="move"><h4>Gait</h4><div data-part="gaits" class="gait-chips"></div><div data-part="pad" class="console-pad"></div><h4>Claw</h4><div data-part="claw" class="gait-chips claw-switch"></div><p data-part="clawNote" class="note"></p><h4>Arm weight (simulator only)</h4><div data-part="arm" class="gait-chips claw-switch"></div><p data-part="armNote" class="note"></p><h4>Claw arm</h4><div data-part="armCommands" class="gait-chips"></div><p class="note">Same y commands as the robot: the simulator plays them with the moving arm, the robot when connected. Type your own in the console, e.g. ys 40, ye -45, yq 30 (squat depth mm; leaning adds 3), ygl 15 (grab leaning 15 mm left).</p><h4>Knee servos on the robot</h4><div data-part="knees" class="gait-chips knee-switch"></div><p class="note">Flipped knee servos turn the other way. Reversed: every knee angle sent to the robot is negated, so it moves like the simulator. Check: kcalib, then m 12 45 must swing the left front foot under the body.</p><p class="note">Gaits keep running until you press ■ or another command. One walking speed: 1 m in 20 s.</p></div>
+<div class="console-layout"><div class="console-drive" data-section="move"><h4>Gait</h4><div data-part="gaits" class="gait-chips"></div><div data-part="pad" class="console-pad"></div><h4>Claw</h4><div data-part="claw" class="gait-chips claw-switch"></div><p data-part="clawNote" class="note"></p><h4>Arm weight (simulator only)</h4><div data-part="arm" class="gait-chips claw-switch"></div><p data-part="armNote" class="note"></p><h4>Claw arm</h4><div data-part="armCommands" class="gait-chips"></div><p class="note">Same y commands as the robot: the simulator plays them with the moving arm, the robot when connected. Type your own in the console, e.g. ys 40, ye -45, ygl 15 (grab leaning 15 mm left).</p><h4>Grab settings</h4><div data-part="grabSettings" class="grab-settings"></div><div class="gait-chips"><button type="button" data-part="grabResend" title="Send every value again, for example after restarting the robot">Send all again</button><button type="button" data-part="grabDefaults" title="Back to the values the robot starts with">Defaults</button></div><p class="note">A new value is sent straight away and counts from the next grab. The robot forgets it when it restarts. Studio remembers it and sends the changed values (yellow) again a few seconds after you connect.</p><h4>Knee servos on the robot</h4><div data-part="knees" class="gait-chips knee-switch"></div><p class="note">Flipped knee servos turn the other way. Reversed: every knee angle sent to the robot is negated, so it moves like the simulator. Check: kcalib, then m 12 45 must swing the left front foot under the body.</p><p class="note">Gaits keep running until you press ■ or another command. One walking speed: 1 m in 20 s.</p></div>
 <div class="console-actions"><div data-section="postures"><h4>Postures</h4><div data-part="postures" class="button-groups"></div></div><div data-section="skills"><div class="section-head"><h4>Skills</h4><button type="button" data-part="replaySkill" class="replay" disabled title="Replay the last built-in skill or posture you pressed">▶ Play last skill</button></div><div data-part="skills" class="button-groups"></div></div><div data-section="settings"><h4>Robot settings</h4><div data-part="modules" class="settings-rows"></div><label class="playback-mode" title="Stream: each frame of a saved function is sent as a joint command on its own timing (starts at once). Upload: the whole skill is sent in one K packet, then played by the robot.">Function playback <select data-part="playback"><option value="stream">Stream</option><option value="upload">Upload</option></select></label></div><div data-section="myskills"><div class="section-head"><h4>My skills</h4><button type="button" data-part="replayCustom" class="replay" title="Replay the last custom skill (Petoi T command)">▶ Play last skill</button></div><div data-part="myskills" class="console-grid custom-grid"></div><p data-part="myskillsHint" class="note"></p></div></div></div>
 <details data-part="jointPanel" class="console-joints" open><summary><h4>Joints</h4><span class="note">Move each servo directly (servo degrees, sent as <code>i servo angle</code>).</span></summary>
 <div data-part="joints" class="joint-sliders"></div>
@@ -119,12 +119,91 @@ export function initConsole(root, {link, toast = message => console.warn(message
     ['yz', 'Rest', 'Back to rest (yz): shoulder 8 up, elbow 0, claw 0'], ['ys 80', 'Arm up', 'Shoulder to 80 (ys 80)'],
     ['ye -95', 'Claw down', 'Elbow to -95: claw points straight down (ye -95)'], ['yc 80', 'Open', 'Claw open (yc 80)'], ['yc 0', 'Close', 'Claw closed (yc 0)'],
     ['yx', 'Stop arm', 'Stop the arm where it is (yx)']];
+  // CRAB 28 Dec: the grab's live settings as number fields. id, label, unit, min, max, what it does. Limits and commands
+  // as in crabArmCommand() (firmware, src/crabArm.h); the values are the robot's power-on values until the server has
+  // read them from that file.
+  const GRAB_SETTINGS = [
+    ['squat', 'Squat depth', 'mm', 5, 50, 'How far the crab squats to grab (yq). 50 put the battery in the sand.'],
+    ['lean', 'Lean', 'mm', 5, 35, 'How far the crab leans for Grab left / right and Lean left / right (the number behind ygl, ygr, yl, yr)'],
+    ['extra', 'Extra squat when leaning', 'mm', 0, 15, 'Squats this much deeper per 20 mm of lean (yql)'],
+    ['midElbow', 'Claw angle, Grab', '°', 30, 110, 'Claw angle while it comes down in the middle grab; 95 = straight down (yj)'],
+    ['leftElbow', 'Claw angle, Grab left', '°', 30, 110, 'Claw angle while it comes down in Grab left; 95 = straight down (yk)'],
+    ['farClaw', 'Further out: squat claw side', 'mm', 5, 60, 'Grab further out: squat of the legs on the claw side (ytf, 1st number)'],
+    ['farFar', 'Further out: squat far side', 'mm', -20, 60, 'Grab further out: squat of the other legs, minus = stand taller (ytf, 2nd number)'],
+    ['farShoulder', 'Further out: shoulder', '°', -10, 40, 'Grab further out: shoulder angle during the grab (ytf, 3rd number)'],
+    ['nearSquat', 'Closer in: squat', 'mm', 5, 60, 'Grab closer in: squat depth (ytb, 1st number)'],
+    ['nearShoulder', 'Closer in: shoulder', '°', -10, 40, 'Grab closer in: shoulder angle during the grab (ytb, 2nd number)'],
+    ['nudgeDeg', 'Shoulder nudge', '°', 0, 5, 'Robot only: small shoulder move that keeps the arm from dropping, 0 = off (yn, 1st number)'],
+    ['nudgeMs', 'Nudge every', 'ms', 200, 10000, 'Robot only: time between two nudges (yn, 2nd number)']];
+  const grabDefaults = {squat: 30, lean: 20, extra: 3, midElbow: 70, leftElbow: 60, farClaw: 40, farFar: 0, farShoulder: 20, nearSquat: 25, nearShoulder: 0, nudgeDeg: 3, nudgeMs: 1000};
+  // Only the changed values are stored, so a new default in the firmware is picked up.
+  let grabChanged = {};
+  try { grabChanged = JSON.parse(localStorage.getItem('crab-grab-settings') || '{}') || {}; } catch {}
+  const grabValue = id => grabChanged[id] ?? grabDefaults[id];
+  // Which settings one command carries. Lean has no command of its own: it goes behind the lean buttons (withLean).
+  const GRAB_COMMANDS = [[['squat'], v => `yq ${v}`], [['extra'], v => `yql ${v}`], [['midElbow'], v => `yj ${v}`], [['leftElbow'], v => `yk ${v}`],
+    [['farClaw', 'farFar', 'farShoulder'], (...v) => `ytf ${v.join(' ')}`], [['nearSquat', 'nearShoulder'], (...v) => `ytb ${v.join(' ')}`],
+    [['nudgeDeg', 'nudgeMs'], (...v) => `yn ${v.join(' ')}`]];
+  const grabCommands = wanted => GRAB_COMMANDS.filter(([ids]) => ids.some(wanted)).map(([ids, make]) => make(...ids.map(grabValue)));
+  const withLean = code => ['ygl', 'ygr', 'yl', 'yr'].includes(code) ? `${code} ${grabValue('lean')}` : code;
+  // One after the other with a pause: the robot reads one text command per loop. The arm buttons wait in the same line,
+  // so a grab pressed right after typing a value uses that value.
+  let armLine = Promise.resolve();
+  function queueArm(send) {
+    armLine = armLine.then(send).catch(fail).then(() => new Promise(resolve => setTimeout(resolve, 250)));
+    return armLine;
+  }
+  function sendGrab(commands) {
+    for (const command of commands) queueArm(() => link.connected ? link.press(command, 'Grab settings') : null);
+    return armLine;
+  }
+  const isChanged = id => id in grabChanged;
+  function setGrab(id, value) {
+    const [, , , min, max] = GRAB_SETTINGS.find(entry => entry[0] === id);
+    const text = String(value).trim(), v = Math.max(min, Math.min(max, Math.round(Number(text))));
+    if (text === '' || !Number.isFinite(v) || v === grabValue(id)) return renderGrab();
+    if (v === grabDefaults[id]) delete grabChanged[id]; else grabChanged[id] = v;
+    storeGrab();
+    for (const command of grabCommands(other => other === id)) queueArm(() => press(command, 'Grab settings'));
+  }
+  function storeGrab() { try { localStorage.setItem('crab-grab-settings', JSON.stringify(grabChanged)); } catch {} renderGrab(); }
+  function renderGrab() {
+    const box = part('grabSettings');
+    if (!box.children.length) box.replaceChildren(...GRAB_SETTINGS.map(([id, label, unit, min, max]) => {
+      const row = document.createElement('label');
+      const input = Object.assign(document.createElement('input'), {type: 'number', min, max, step: id === 'nudgeMs' ? 100 : 1});
+      input.onchange = () => setGrab(id, input.value);
+      row.append(Object.assign(document.createElement('span'), {textContent: label}), input, Object.assign(document.createElement('small'), {textContent: unit}));
+      return row;
+    }));
+    GRAB_SETTINGS.forEach(([id, , unit, min, max, title], index) => {   // in place, so the field being typed in keeps the focus
+      const row = box.children[index];
+      row.title = `${title}. ${min} to ${max} ${unit}, starts at ${grabDefaults[id]}.`;
+      row.classList.toggle('changed', isChanged(id));
+      row.querySelector('input').value = grabValue(id);
+    });
+  }
+  async function loadGrab() {   // power-on values from the firmware file, then the changed ones to the simulator
+    try {
+      const r = await fetch('/api/skill', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({command: 'y'})});
+      const d = r.ok ? await r.json() : {};
+      for (const id in d.arm?.defaults || {}) if (id in grabDefaults) grabDefaults[id] = d.arm.defaults[id];
+    } catch {}
+    for (const id in grabChanged) if (!(id in grabDefaults) || grabChanged[id] === grabDefaults[id]) delete grabChanged[id];
+    renderGrab();
+    await sendGrab(grabCommands(isChanged));
+  }
+  part('grabResend').onclick = () => link.connected ? sendGrab(grabCommands(() => true)).then(() => toast('Grab settings sent.')) : toast(offlineHint, true);
+  part('grabDefaults').onclick = () => {
+    const was = grabChanged; grabChanged = {}; storeGrab();
+    sendGrab(grabCommands(id => id in was));
+  };
   async function setArm(value) {
     try {
       const r = await fetch('/api/crab/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({arm_model: value})});
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.detail || d.error || 'Could not switch the arm weight');
-      armModel = d.arm_model; renderStatic();
+      armModel = d.arm_model; renderStatic(); sendGrab(grabCommands(isChanged));   // the new model starts with the defaults
       window.dispatchEvent(new CustomEvent('crab-claw', {detail: d}));
       toast(`Simulator: ${(d.arm_models || {})[armModel] || armModel}. The walks in use did not change.`);
     } catch (error) { toast(error.message, true); }
@@ -198,7 +277,7 @@ export function initConsole(root, {link, toast = message => console.warn(message
         return b;
       }));
       part('armNote').textContent = claw ? 'Only with Claw: Not fitted.' : 'Physics, 3D view and training use this weight; the walks in use and what is sent to the robot do not change.';
-      if (part('armCommands')) part('armCommands').replaceChildren(...ARM_COMMANDS.map(([code, label, title]) => button(label, title, () => press(code, label, 'Claw arm'))));
+      if (part('armCommands')) part('armCommands').replaceChildren(...ARM_COMMANDS.map(([code, label, title]) => button(label, title, () => { const send = () => press(withLean(code), label, 'Claw arm'); if (code === 'yx') send(); else queueArm(send); })));
     }
     part('knees').replaceChildren(...[[false, 'Normal'], [true, 'Reversed (flipped servos)']].map(([value, label]) => {
       const b = button(label, value ? 'Knee angles negated on the way to the robot' : 'Knee angles sent as they are', () => { if (kneesReversed !== value) setKnees(value); });
@@ -371,6 +450,13 @@ export function initConsole(root, {link, toast = message => console.warn(message
     part('status').textContent = statusText ? statusText(detail) : detail.connected ? `Connected · ${detail.transport}${detail.testMode ? ' (test mode, nothing is sent)' : ''}` : offlineHint;
   }
   link.addEventListener('state', onState); onState({detail: link.status()});
+  // A robot that (re)connects may have restarted and lost the grab settings: send the changed ones once it has settled.
+  let robotWas = false;
+  link.addEventListener('state', ({detail}) => {
+    const now = !!(detail.robot ?? detail.connected);
+    if (now && !robotWas) setTimeout(() => { if (robotWas) sendGrab(grabCommands(isChanged)); }, 4000);
+    robotWas = now;
+  });
 
   // Tab mode: move each section into its own pane, inside this console so every part keeps working.
   function buildTabs() {
@@ -402,7 +488,7 @@ export function initConsole(root, {link, toast = message => console.warn(message
     select(saved < entries.length ? saved : 0);
   }
   if (tabs) buildTabs();
-  renderStatic(); reload().catch(fail); loadClaw();
+  renderStatic(); renderGrab(); loadGrab(); reload().catch(fail); loadClaw();
   if (!library) root.querySelector('[data-section="myskills"]').remove();
   return {reload, refreshLibrary: () => { renderEditor(); renderMySkills(); }, get controls() { return controls; }};
 }

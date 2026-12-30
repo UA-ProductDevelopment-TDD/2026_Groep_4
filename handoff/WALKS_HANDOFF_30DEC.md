@@ -78,7 +78,22 @@ matching leg (leading leg to leading leg, trailing to trailing). Then a short tu
 only. The built shapes are in `Simulator/results/walk_left_v3/left_v3_built.json` (copy it to
 `Simulator/user-data/long_training/` to run the script again).
 
-## 5. Next
+## 5. Arm, claw and camera files on main (30 Dec): what is tested
+
+Milan pushed all his work to main on 30 Dec. Drafts are marked here. "Not confirmed" means nobody has said it was
+tried on the robot.
+
+| Files | State |
+|---|---|
+| Firmware `OpenCatEsp32.ino`, `src/OpenCat.h`, `motion.h`, `reaction.h`, `crabArm.h` | Arm control and the `yg` / `ygl` grabs have run on the robot. The 28 Dec fix in `crabArm.h` for the leg flip at `ygl 30` compiles and passed a calculation test only: **not tried on the robot**. |
+| Crab Studio `app/crab_arm.py`, `app/web/bittle-link/console.js`, `console.css` | The "Grab settings" fields were tested only in a browser with a fake robot connection: **not tried on the robot**. |
+| `hardware/Crab parts/pincer + arm Milan/parts to print/` | **Do not print yet:** 04 and 05 (claw shells, rebuilt for the deeper servo, waiting for the test print `TEST_claw_servo_pocket_PLA`) and 10, 11, 12 (shoulder mount, lid, spacers: being redesigned). The others: not confirmed. |
+| `hardware/Crab parts/belly cam/camera_spacer_v12_print.stl` | The current camera mount. **Not test-fitted yet.** Older versions are in `fusion/old_do_not_print/`. |
+| `hardware/Crab parts/ARM/blender_v4/frame/` (frame v20, claw cage files) | Arm frame redesign. **Draft, do not print.** Old versions and renders were left off GitHub (1.4 GB); they are on Milan's laptop. |
+| `hardware/Crab parts/COUNTERWEIGHT/blender_v5/small_claw_v17.blend` | Counterweight claw redesign. **Draft, do not print.** |
+| `Simulator/scripts/train_walk_right_v3_30dec.py` | Walk right v3 training (see section 6). |
+
+## 6. Next
 
 - **Milan:** make walk right as fast as walk left B. Goal on the sand: about the same step as B (about 25 mm per
   cycle), a clean lift, and each foot landing one step ahead instead of in its old print. What B has that walk right

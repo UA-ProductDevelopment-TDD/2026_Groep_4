@@ -28,6 +28,7 @@ LEG_L1, LEG_L2 = 49.2, 61.5     # mm, as in the firmware (v3 sand feet)
 
 DEFAULTS = {
     'min': [-90, -120, -10], 'max': [80, 120, 100], 'speed': 60, 'claw_speed': 90, 'start': [8, 0, 0], 'squat_mm': 30,
+    'nudge_deg': 3, 'nudge_ms': 1000,
     'lean_mm': 20, 'far': [40, 0, 20], 'near': [25, 0], 'grab_shoulder': 5, 'lean_extra_mm': 3, 'left_elbow': -60, 'mid_elbow': -70, 'left_grab_ms': 700,
     # (shoulder, elbow, claw, squat 0..1, lean 0..1), ms, lean only (ygl / ygr), ygl: 1 = elbow at left_elbow, 2 = grab row
     'seq': [([8, 0, 0, 0, 0], 0, False, 0), ([8, -90, 80, 0, 0], 900, False, 1), ([5, -90, 80, 0, 0], 500, False, 1),
@@ -72,6 +73,8 @@ def firmware_settings():
     one(r'ARM_LEFT_ELBOW\s*=\s*([-\d.]+)', 'left_elbow')
     one(r'ARM_MID_ELBOW\s*=\s*([-\d.]+)', 'mid_elbow')
     one(r'ARM_LEFT_GRAB_MS\s*=\s*([-\d.]+)', 'left_grab_ms')
+    one(r'ARM_NUDGE_DEG\s*=\s*([-\d.]+)', 'nudge_deg')
+    one(r'ARM_NUDGE_MS\s*=\s*([-\d.]+)', 'nudge_ms')
     m = re.search(r'ARM_SEQ\[\]\s*=\s*\{(.*?)\};', src, re.S)
     if m:
         keys = [(_nums(a), int(float(ms)), flag.strip() == 'true', int(left or 0)) for a, ms, flag, left in
@@ -91,15 +94,13 @@ def leg_squat(s, k, dz, dy=0.):
     d = min(math.hypot(y, z), LEG_L1 + LEG_L2 - .01)
     alpha = math.atan2(-y, -z)
     beta = math.acos(max(-1., min(1., (LEG_L1 ** 2 + d * d - LEG_L2 ** 2) / (2 * LEG_L1 * d))))
-    best = None
-    for b in (-1, 1):
-        th = alpha + b * beta
-        ky, kz = -LEG_L1 * math.sin(th), -LEG_L1 * math.cos(th)
-        shin = math.atan2(-(y - ky), -(z - kz))
-        s2 = math.degrees(th)
-        if best is None or abs(s2 - s) < best[0]:
-            best = (abs(s2 - s), s2, math.degrees(shin) - s2)
-    return best[1], best[2]
+    # two knee bends reach the same foot: keep the one the leg started with (28 Dec: picking the shoulder closest to the
+    # start made the front right knee snap to the other side in the middle of ygl 30)
+    th = alpha - beta if k >= 0 else alpha + beta
+    ky, kz = -LEG_L1 * math.sin(th), -LEG_L1 * math.cos(th)
+    shin = math.atan2(-(y - ky), -(z - kz))
+    s2 = math.degrees(th)
+    return s2, math.degrees(shin) - s2
 
 
 class Arm:
@@ -272,6 +273,8 @@ class Arm:
                     if v and 5 <= v[0] <= 50:
                         self.squat_mm = v[0]
                 return self._say(f'arm squat {int(self.squat_mm)} mm (+{self.lean_extra_mm:.1f} mm per 20 mm lean)')
+            if c == 'n':   # shoulder wake-up nudge: robot only, the simulator's shoulder never lets go
+                return self._say('arm shoulder nudge: robot only')
             if c in 'sec' and c:
                 v = _nums(rest)
                 to = list(self.ang)
@@ -360,4 +363,10 @@ class Arm:
     def state(self):
         return {'angles': [round(a, 1) for a in self.ang], 'mode': self.mode, 'squat_mm': self.squat_mm,
                 'squat': round(self.squat, 3), 'lean_mm': round(self.lean * self.lean_now, 1) if self.legs else 0.,
-                'log': self.log[-5:]}
+                'log': self.log[-5:],
+                # the firmware's power-on values, for Studio's grab settings (console.js GRAB_SETTINGS)
+                'defaults': {'squat': self.cfg['squat_mm'], 'extra': self.cfg['lean_extra_mm'], 'lean': self.cfg['lean_mm'],
+                             'midElbow': -self.cfg['mid_elbow'], 'leftElbow': -self.cfg['left_elbow'],
+                             'farClaw': self.cfg['far'][0], 'farFar': self.cfg['far'][1], 'farShoulder': self.cfg['far'][2],
+                             'nearSquat': self.cfg['near'][0], 'nearShoulder': self.cfg['near'][1],
+                             'nudgeDeg': self.cfg['nudge_deg'], 'nudgeMs': self.cfg['nudge_ms']}}
