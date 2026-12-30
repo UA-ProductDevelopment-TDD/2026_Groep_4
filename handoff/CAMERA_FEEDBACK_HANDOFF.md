@@ -3,6 +3,8 @@
 Start here if you are building the localization with the camera above the sand. This describes how the crab walks and
 turns today, how to send it a move, and what the feedback loop has to correct. The feedback loop itself is not built yet.
 
+**30 Dec: the walks in use changed.** Sections 3 and 4 are updated; the full story is in `handoff/WALKS_HANDOFF_30DEC.md`.
+
 Older background: `CRAB_WALKING_HANDOFF.md`, `handoff/LEFT_WALK_HUSTLE_HANDOFF.md`. Where they differ, this file is newer.
 
 ## 1. Start
@@ -36,8 +38,8 @@ Older background: `CRAB_WALKING_HANDOFF.md`, `handoff/LEFT_WALK_HUSTLE_HANDOFF.m
 
 | Move | Command | Kept walk it comes from | One cycle |
 |---|---|---|---|
-| Walk right | `kwkF` | walk right UPRIGHT with arm (22 Dec) | 62 frames, 1.49 s |
-| Walk left | `kbk` | walk left LONG with arm (21 Dec) | 60 frames, 1.44 s |
+| Walk right | `kwkF` | walk right as before remount (front knees capped 95) | 60 frames, 1.44 s |
+| Walk left | `kbk` | walk left v3 B - stance and push of walk right (28 Dec) | 60 frames, 1.44 s |
 | Tank turn left | `kvtL` | tank turn left 16 Dec tuned for arm (24 Dec) | 61 frames, 1.46 s |
 | Tank turn right | `kvtR` | tank turn right 16 Dec tuned for arm (24 Dec) | 62 frames, 1.49 s |
 | Stop (crab stance) | `kbalance` | | |
@@ -53,9 +55,12 @@ the present feet and walks. Do not count on them. For now, steer with stop, tank
 
 | Move | Result |
 |---|---|
+| Walk left v3 B (in use since 30 Dec) | Tested 30 Dec with arm + shell: very good and fast, about one foot disc per step. |
+| Walk right "as before remount" (in use since 28 Dec) | Tested 28 Dec with arm + shell: good, but only about a quarter disc per step. |
+| Walk left "true mirror of walk right (20 Dec)" | Tested 28 Dec: terrible. Do not use. |
 | Walk left LONG | Tested 22 Dec: good, kept. |
 | Walk right LONG (previous one) | Tested 22 Dec: fast, but squats with the knees almost in the sand. Replaced by UPRIGHT. |
-| Walk right UPRIGHT (in use) | **No sand-test result noted yet.** In the simulator it leans about 5 degrees to the crab's back. |
+| Walk right UPRIGHT (no longer in use) | No sand-test result noted. |
 | Tank turns of 16 Dec | Tested with the arm 24 Dec: work decently. |
 | Tank turns of 23 Dec | Tested 24 Dec: bad. Right makes fast steps and hardly turns, left does not really turn. Do not use. |
 | Tank turns v2 of 24 Dec | Never tested on the robot. |
@@ -67,7 +72,7 @@ If the tuned turns disappoint, go back to `tank turn left / right in use before 
 **Never measured on the robot:** speed in cm/s, turn speed in degrees/s, and drift. The camera is the first thing that
 can measure them.
 
-### In the simulator (24 tests per move: average, lowest to highest)
+### In the simulator (24 tests per move: average, lowest to highest; for the walks in use before 28 Dec)
 
 | Move | Speed along the walk | Sideways drift | Turning |
 |---|---|---|---|

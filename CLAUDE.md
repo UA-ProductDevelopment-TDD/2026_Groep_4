@@ -9,19 +9,23 @@ claw arm and drops them. Read this first, then the handoff for the job at hand.
 |---|---|
 | Camera under the belly: recognise butts, lean, squat, grab | `handoff/BELLY_CAMERA_HANDOFF.md` |
 | Camera above the sand: position, heading, walking straight | `handoff/CAMERA_FEEDBACK_HANDOFF.md` |
+| Which walks are in use, what works on the robot, what to do next | `handoff/WALKS_HANDOFF_30DEC.md` |
 | Installing Crab Studio, settings, joint calibration, training, adding the camera module | `handoff/STUDIO_SETUP.md` |
 | How the walks were made (older background) | `CRAB_WALKING_HANDOFF.md`, `handoff/LEFT_WALK_HUSTLE_HANDOFF.md`, `handoff/CRAB_WALK_LEFT_HANDOFF.md` |
 
 Where files differ, the newest date wins. For the arm, the firmware file `crabArm.h` wins over any text.
 
-## State on 28 December 2026
+## State on 30 December 2026
 
-- **Works on the robot:** walk left, tank turns of 16 Dec, grab in the middle and leaning right.
-- **In use, no sand result noted yet:** walk right UPRIGHT, the fine-tuned tank turns, leaning-left grab with the present sweep.
+- **Works on the robot (arm + shell v4, no nuts):** walk left v3 B (fast, about one foot disc per step), walk right
+  "as before remount" (good but slow, about a quarter disc per step), tank turns of 16 Dec, grab in the middle and leaning right.
+  Details: `handoff/WALKS_HANDOFF_30DEC.md`.
+- **In use, no sand result noted yet:** leaning-left grab with the present sweep.
+- **Next for the walks:** walk right as fast as walk left B. Speeds are not measured yet: the overhead camera should do it.
 - **Designed, not printed:** belly camera holder `hardware/Crab parts/belly cam/camera_spacer_v7_print.stl`.
 - **Not built:** images from the belly camera, butt recognition, choosing a grab, squat and stand-up as separate commands,
   and the feedback loop with the overhead camera.
-- **Trained, not in use, not tested on the robot:** walks for the crab with shell v4 and cover v2 (`... with shell (28 Dec)`). Only use them with both mounted.
+- **Trained, not in use, not tested on the robot:** walks `... with shell (28 Dec)`, walk left v3 A and C (28 Dec).
 - **Being redesigned:** arm frame (`ARM/blender_v4/frame`, v3 not reviewed by Milan yet) and counterweight claw (`COUNTERWEIGHT`). Drafts, do not print.
 
 ## Where things are
