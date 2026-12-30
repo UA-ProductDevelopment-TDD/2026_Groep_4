@@ -100,7 +100,7 @@ tried on the robot.
   lacks (feet traced in the simulator with the body held still): B's two leading legs reach 60 to 68 mm per cycle and
   are almost always in the air except for a short planted push; walk right's leading legs reach only 34 to 45 mm and
   stay down about a quarter of the cycle. Joint swing sizes and middle positions are almost the same in both. A walk right built the same way (B's stride and push carried over per leg role to walk right's own leg order,
-  not mirrored) is being prepared as kept walks `walk right v3 ... (30 Dec)`. A heavier arm frame that rests at about
+  not mirrored) was made as three kept walks (30 Dec), each tuned for safety only (at most 8 degrees per joint), not yet tried on the robot: `walk right v3 1 - leading legs step like walk left B` (B's leading-leg steps in walk right's own timing; the most B-like), `v3 2 - halfway to walk left B` (every leg halfway; safest in the simulator) and `v3 3 - knee timing of walk left B` (drags more in the simulator; try last). Script: `Simulator/scripts/train_walk_right_v3_30dec.py`, built shapes in `Simulator/results/walk_right_v3/`, log in `Simulator/results/training-logs-dec-2026/log-rightv3-tune.txt`. A heavier arm frame that rests at about
   22 degrees is coming; the walks may need a short re-tune for it.
 - **For the camera work (and its AI):**
   - Measure each move with the overhead camera: cm per cycle, cm/s, sideways drift, heading change per cycle for

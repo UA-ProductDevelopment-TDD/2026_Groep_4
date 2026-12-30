@@ -1,0 +1,26 @@
+2026-12-30 13:50:54 WALK RIGHT v3 (tune): 1, 2, 3, 36 tries a round x 6 tests, 12 at the same time, at most 8 deg per joint, safety only.
+2026-12-30 13:51:33 reference good walk right: balance -9 mm (worst of 10)
+2026-12-30 13:51:33 [walk right v3 1] rounds 1-12
+2026-12-30 13:54:52 re-test, walk right v3 1, round 6: -160 safety points | worst of 10: speed 0.9 cm/s, fell 0, lift 0.1 cm, drag 2.1 cm, drop 24 mm, balance -9 mm, knees 38 mm above the sand, arm 43 mm, knee servo max 114
+2026-12-30 13:54:52 SAVED "walk right v3 1 - leading legs step like walk left B (30 Dec)": -160 safety points | worst of 10: speed 0.9 cm/s, fell 0, lift 0.1 cm, drag 2.1 cm, drop 24 mm, balance -9 mm, knees 38 mm above the sand, arm 43 mm, knee servo max 114
+2026-12-30 13:58:56 re-test, walk right v3 1, round 12: -72 safety points | worst of 10: speed 1.9 cm/s, fell 0, lift 0.2 cm, drag 2.7 cm, drop 22 mm, balance -8 mm, knees 42 mm above the sand, arm 44 mm, knee servo max 116
+2026-12-30 13:58:56 SAVED "walk right v3 1 - leading legs step like walk left B (30 Dec)": -72 safety points | worst of 10: speed 1.9 cm/s, fell 0, lift 0.2 cm, drag 2.7 cm, drop 22 mm, balance -8 mm, knees 42 mm above the sand, arm 44 mm, knee servo max 116
+2026-12-30 13:58:56 [walk right v3 2] rounds 1-12
+2026-12-30 14:02:41 re-test, walk right v3 2, round 6: -12 safety points | worst of 10: speed 1.2 cm/s, fell 0, lift 0.2 cm, drag 2.5 cm, drop 22 mm, balance -8 mm, knees 37 mm above the sand, arm 40 mm, knee servo max 117
+2026-12-30 14:02:42 SAVED "walk right v3 2 - halfway to walk left B (30 Dec)": -12 safety points | worst of 10: speed 1.2 cm/s, fell 0, lift 0.2 cm, drag 2.5 cm, drop 22 mm, balance -8 mm, knees 37 mm above the sand, arm 40 mm, knee servo max 117
+2026-12-30 14:06:27 re-test, walk right v3 2, round 12: -60 safety points | worst of 10: speed 1.3 cm/s, fell 0, lift 0.2 cm, drag 2.6 cm, drop 22 mm, balance -8 mm, knees 39 mm above the sand, arm 40 mm, knee servo max 117 (the earlier best stays)
+2026-12-30 14:06:27 DONE EARLY walk right v3 2 at round 12: 2 re-tests in a row found nothing better
+2026-12-30 14:06:27 [walk right v3 3] rounds 1-12
+2026-12-30 14:10:02 re-test, walk right v3 3, round 6: -67 safety points | worst of 10: speed 1.8 cm/s, fell 0, lift 0.2 cm, drag 5.3 cm, drop 23 mm, balance -8 mm, knees 45 mm above the sand, arm 44 mm, knee servo max 113
+2026-12-30 14:10:03 SAVED "walk right v3 3 - knee timing of walk left B (30 Dec)": -67 safety points | worst of 10: speed 1.8 cm/s, fell 0, lift 0.2 cm, drag 5.3 cm, drop 23 mm, balance -8 mm, knees 45 mm above the sand, arm 44 mm, knee servo max 113
+2026-12-30 14:13:29 re-test, walk right v3 3, round 12: -493 safety points | worst of 10: speed 1.2 cm/s, fell 0, lift -0.3 cm, drag 5.2 cm, drop 16 mm, balance -8 mm, knees 45 mm above the sand, arm 44 mm, knee servo max 112
+2026-12-30 14:13:37 final test, walk right v3 1, tuned: -1489 safety points | worst of 24: speed 1.7 cm/s, fell 0, lift -0.4 cm, drag 2.5 cm, drop 24 mm, balance -12 mm, knees 40 mm above the sand, arm 42 mm, knee servo max 116
+2026-12-30 14:13:37 final test, walk right v3 1, as built: -3331 safety points | worst of 24: speed 0.3 cm/s, fell 0, lift -0.9 cm, drag 2.7 cm, drop 27 mm, balance -17 mm, knees 44 mm above the sand, arm 40 mm, knee servo max 116
+2026-12-30 14:13:37 SAVED "walk right v3 1 - leading legs step like walk left B (30 Dec)": -1489 safety points | worst of 24: speed 1.7 cm/s, fell 0, lift -0.4 cm, drag 2.5 cm, drop 24 mm, balance -12 mm, knees 40 mm above the sand, arm 42 mm, knee servo max 116
+2026-12-30 14:13:45 final test, walk right v3 2, tuned: -270 safety points | worst of 24: speed 1.2 cm/s, fell 0, lift -0.1 cm, drag 2.6 cm, drop 23 mm, balance -7 mm, knees 40 mm above the sand, arm 40 mm, knee servo max 117
+2026-12-30 14:13:45 final test, walk right v3 2, as built: -690 safety points | worst of 24: speed 1.3 cm/s, fell 0, lift -0.1 cm, drag 2.7 cm, drop 21 mm, balance -11 mm, knees 42 mm above the sand, arm 41 mm, knee servo max 115
+2026-12-30 14:13:45 SAVED "walk right v3 2 - halfway to walk left B (30 Dec)": -270 safety points | worst of 24: speed 1.2 cm/s, fell 0, lift -0.1 cm, drag 2.6 cm, drop 23 mm, balance -7 mm, knees 40 mm above the sand, arm 40 mm, knee servo max 117
+2026-12-30 14:13:53 final test, walk right v3 3, tuned: -652 safety points | worst of 24: speed 1.0 cm/s, fell 0, lift -0.3 cm, drag 5.3 cm, drop 20 mm, balance -10 mm, knees 44 mm above the sand, arm 37 mm, knee servo max 112
+2026-12-30 14:13:53 final test, walk right v3 3, as built: -1686 safety points | worst of 24: speed -0.2 cm/s, fell 0, lift -0.9 cm, drag 4.5 cm, drop 19 mm, balance -10 mm, knees 43 mm above the sand, arm 39 mm, knee servo max 116
+2026-12-30 14:13:54 SAVED "walk right v3 3 - knee timing of walk left B (30 Dec)": -652 safety points | worst of 24: speed 1.0 cm/s, fell 0, lift -0.3 cm, drag 5.3 cm, drop 20 mm, balance -10 mm, knees 44 mm above the sand, arm 37 mm, knee servo max 112
+2026-12-30 14:13:58 DONE after 0.4 hours. The walks in use did not change.
