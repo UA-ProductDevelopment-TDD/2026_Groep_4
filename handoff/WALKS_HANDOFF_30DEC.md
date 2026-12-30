@@ -32,8 +32,20 @@ walk ever kept under `walks`. The two walks that work on the robot also have a c
 | Walk left v3 A and v3 C (28 Dec) | Not tried yet. |
 | Walks "with shell (28 Dec)" | Not tried on the robot. |
 
-**Speed and turn rate on the robot are not measured yet.** The step lengths above are by eye. The overhead camera
-should measure them (cm per cycle, cm/s, drift, deg/s per move).
+**First estimate from a photo and a video of the sand (30 Dec, by eye, about ±15 %):**
+
+| Walk | Step on the sand per cycle | Per cycle (disc = 30 mm) | Speed (cycle 1.44 s) | Simulator says |
+|---|---|---|---|---|
+| Walk left v3 B | 0.8 to 0.9 disc: 13 separate prints in one track, no drag marks, all feet clearly lift | about 24 to 27 mm | about 1.7 to 1.9 cm/s | 1.8 cm/s |
+| Walk right (in use) | about ¼ disc (Milan); a trail of overlapping crescents every 0.4 to 0.5 disc or less, probably walk right: the foot slides or lands in its old print | about 8 to 15 mm | about 0.5 to 1 cm/s | 1.9 cm/s |
+
+The disc is the 30 mm foot disc v4 (`hardware/Crab parts/feet_disc_v4.py`). A print in the sand is wider than the disc,
+so these numbers are rough. The cycle in the video (about 1.45 s) matches the 60 frames sent. The simulator gives both
+walks the same speed; on the robot walk left B is two to three times faster. In the video, the leading leg at the
+crab's back-left throws some sand when it swings.
+
+**Speed and turn rate are not measured properly yet.** The overhead camera should measure them (cm per cycle, cm/s,
+drift, deg/s per move).
 
 ## 3. Loading a walk into Crab Studio
 
@@ -51,8 +63,8 @@ to the walk itself.
 - **The simulator cannot judge walking or turning in this sand.** It ranked the tank turns the wrong way round, and it
   gives the good walk right and the terrible mirror walk left almost the same numbers. Use it only as a safety check:
   no falling, balance, arm and knees clear of the sand, shell clear of the legs (6.8 mm), knee margin.
-- Its cm/s and deg/s do not match the robot. Walk left v3 B is about 1.6 cm/s in the simulator, and on the robot it
-  is by far the fastest walk.
+- Its cm/s and deg/s do not match the robot. It gives walk left B and walk right the same speed (1.8 to 1.9 cm/s);
+  on the robot B is two to three times faster.
 - Keep the step cycle at 56 frames or more. A 30-frame cycle (the 23 Dec turn right) is too fast for the servos.
 - Start from the stored angle frames, not from the training numbers: since the 17 Dec zero correction, the numbers no
   longer give the same frames.
@@ -68,8 +80,11 @@ only. The built shapes are in `Simulator/results/walk_left_v3/left_v3_built.json
 
 ## 5. Next
 
-- **Milan:** make walk right as fast as walk left B. The key is somewhere in B: its big swing per step with its own
-  timing. A walk right built the same way (B's stride and push carried over per leg role to walk right's own leg order,
+- **Milan:** make walk right as fast as walk left B. Goal on the sand: about the same step as B (about 25 mm per
+  cycle), a clean lift, and each foot landing one step ahead instead of in its old print. What B has that walk right
+  lacks (feet traced in the simulator with the body held still): B's two leading legs reach 60 to 68 mm per cycle and
+  are almost always in the air except for a short planted push; walk right's leading legs reach only 34 to 45 mm and
+  stay down about a quarter of the cycle. Joint swing sizes and middle positions are almost the same in both. A walk right built the same way (B's stride and push carried over per leg role to walk right's own leg order,
   not mirrored) is being prepared as kept walks `walk right v3 ... (30 Dec)`. A heavier arm frame that rests at about
   22 degrees is coming; the walks may need a short re-tune for it.
 - **For the camera work (and its AI):**
